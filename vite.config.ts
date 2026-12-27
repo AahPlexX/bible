@@ -1,0 +1,46 @@
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// The GitHub Pages project path.
+const base = '/bible/'
+
+export default defineConfig({
+  base,
+  test: { include: ['src/**/*.test.ts'] },
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: 'Bible',
+        short_name: 'Bible',
+        description: 'Read, search, study and listen. Works offline.',
+        display: 'standalone',
+        start_url: base,
+        scope: base,
+        theme_color: '#7a3e12',
+        background_color: '#fbfaf7',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
+      },
+      workbox: {
+        // The app shell is precached; Bible data is cached as it is used or saved.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['data/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith(`${'/bible/'}data/`),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bible-data', cacheableResponse: { statuses: [200] } },
+          },
+        ],
+      },
+    }),
+  ],
+})

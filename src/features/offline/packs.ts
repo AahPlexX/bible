@@ -1,0 +1,94 @@
+/** Content the visitor can choose to keep on this device. */
+import { BOOKS } from '../../bible/books'
+import { dataUrl, lexiconChunk, TRANSLATIONS } from '../../bible/data'
+import { decodeRef } from '../../bible/reference'
+import { findPlan } from '../../content/plans'
+
+/** Must match the runtime cache name in vite.config.ts. */
+export const DATA_CACHE = 'bible-data'
+
+export interface Pack {
+  id: string
+  name: string
+  detail: string
+  files: string[]
+}
+
+const perBook = (folder: string) => BOOKS.map((book) => `${folder}/${book.id}.json`)
+
+const lexiconFiles = [
+  ...new Set([
+    ...Array.from({ length: 87 }, (_, index) => lexiconChunk(`H${index * 100 + 1}`)),
+    ...Array.from({ length: 57 }, (_, index) => lexiconChunk(`G${index * 100 + 1}`)),
+  ]),
+]
+
+const dictionaryFiles = 'abcdefghijklmnopqrstuvwyz'
+  .split('')
+  .map((letter) => `dictionary/${letter}.json`)
+
+export const PACKS: Pack[] = [
+  ...TRANSLATIONS.map((translation) => ({
+    id: translation.id,
+    name: translation.name,
+    detail: 'Text, headings and notes, about 5 MB',
+    files: perBook(`translations/${translation.id}`),
+  })),
+  {
+    id: 'study',
+    name: 'Study tools',
+    detail: 'Original words, cross-references and dictionary, about 18 MB',
+    files: [...perBook('words'), ...perBook('xrefs'), ...lexiconFiles, ...dictionaryFiles],
+  },
+  {
+    id: 'maps',
+    name: 'Maps',
+    detail: 'Places and coastlines, about 2 MB',
+    files: ['geo.json', 'places.json'],
+  },
+]
+
+/** The books a reading plan needs, in one translation. */
+export function planPack(planId: string, translation: string): Pack | undefined {
+  const plan = findPlan(planId)
+  if (!plan) return undefined
+  const books = new Set(plan.days.flat().map((ref) => decodeRef(ref)!.book))
+  return {
+    id: `plan-${planId}`,
+    name: `Reading plan: ${plan.name}`,
+    detail: `${books.size} books in ${translation.toUpperCase()}`,
+    files: [...books].map((book) => `translations/${translation}/${book}.json`),
+  }
+}
+
+export async function isSaved(pack: Pack): Promise<boolean> {
+  const cache = await caches.open(DATA_CACHE)
+  const found = await Promise.all(pack.files.map((file) => cache.match(dataUrl(file))))
+  return found.every(Boolean)
+}
+
+export async function savePack(pack: Pack, onProgress: (done: number) => void) {
+  const cache = await caches.open(DATA_CACHE)
+  let done = 0
+  const queue = [...pack.files]
+  const worker = async () => {
+    for (let file = queue.pop(); file; file = queue.pop()) {
+      const url = dataUrl(file)
+      if (!(await cache.match(url))) {
+        const response = await fetch(url)
+        // Some letters or lexicon ranges have no file.
+        if (response.ok) await cache.put(url, response)
+        else if (response.status !== 404) throw new Error(`${response.status} for ${file}`)
+      }
+      onProgress(++done)
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+  // Ask the browser not to evict saved content when space runs low.
+  await navigator.storage?.persist?.()
+}
+
+export async function removePack(pack: Pack) {
+  const cache = await caches.open(DATA_CACHE)
+  await Promise.all(pack.files.map((file) => cache.delete(dataUrl(file))))
+}
