@@ -40,6 +40,7 @@ export const SECTIONS = [
 export function AppShell() {
   const focus = useUi((state) => state.focus)
   const dialog = useUi((state) => state.dialog)
+  const recalled = useUi((state) => state.recalled)
   const panel = useUi((state) => state.panel)
   // On wide screens the text makes room for the side panel instead of hiding under it.
   const beside = panel !== null || dialog === 'display'
@@ -78,7 +79,9 @@ export function AppShell() {
       <main id="main" tabIndex={-1} className="flex-1 pb-[calc(var(--nav-height)+1rem)] print:pb-0">
         <Outlet />
       </main>
-      <div className="no-print sticky bottom-(--nav-height) z-20">
+      <div
+        className={cx('no-print sticky bottom-(--nav-height) z-20', focus && !recalled && 'hidden')}
+      >
         <PlayerBar />
       </div>
       {focus && <FocusExit />}
@@ -152,32 +155,32 @@ function Navigation() {
   )
 }
 
-/** Controls stay out of the way until the pointer moves or the screen is tapped. */
+/** Controls stay out of the way until the pointer moves or the screen edge is tapped. */
 function FocusExit() {
-  const [visible, setVisible] = useState(true)
+  const visible = useUi((state) => state.recalled)
 
   useEffect(() => {
-    let timer = window.setTimeout(() => setVisible(false), 2500)
+    let timer = 0
     const show = () => {
-      setVisible(true)
+      useUi.getState().setRecalled(true)
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => setVisible(false), 2500)
+      timer = window.setTimeout(() => useUi.getState().setRecalled(false), 3000)
     }
     const onPointerDown = (event: PointerEvent) => {
-      const nearEdge = event.clientY < 80 || event.clientY > window.innerHeight - 80
-      if (nearEdge) show()
+      if (event.clientY < 80 || event.clientY > window.innerHeight - 80) show()
     }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') useUi.getState().setFocus(false)
       else show()
     }
-    const onMouseMove = () => show()
-    window.addEventListener('mousemove', onMouseMove)
+    show()
+    window.addEventListener('mousemove', show)
     window.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKey)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener('mousemove', onMouseMove)
+      useUi.getState().setRecalled(false)
+      window.removeEventListener('mousemove', show)
       window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKey)
     }
@@ -186,7 +189,7 @@ function FocusExit() {
   return (
     <div
       className={cx(
-        'no-print fixed top-3 right-3 z-30 transition-opacity focus-within:opacity-100',
+        'no-print fixed right-3 bottom-3 z-30 transition-opacity focus-within:opacity-100',
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >

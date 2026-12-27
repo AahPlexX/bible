@@ -4,6 +4,7 @@ import { bookIndex } from '../../bible/books'
 import { PROMPTS } from '../../content/prompts'
 import { useLibrary, useRecords } from '../../state/library'
 import { updateSettings } from '../../state/settings'
+import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 
 /** Optional question and private journal box at the end of a chapter. */
@@ -15,7 +16,10 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
     (note) => note.book === book && note.chapter === chapter && note.prompt === prompt.text,
   )
   const [draft, setDraft] = useState<string | null>(null)
+  const focus = useUi((state) => state.focus)
   const value = draft ?? saved?.text ?? ''
+
+  if (focus) return null
 
   if (!open)
     return (

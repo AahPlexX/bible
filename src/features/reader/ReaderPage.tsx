@@ -39,6 +39,7 @@ function Reader({ target }: { target: Ref }) {
   const sentinel = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number }>(null)
   usePhraseSelection()
+  const focus = useUi((state) => state.focus)
 
   const previous = adjacentChapter(target, -1)
   const last = stream[stream.length - 1]
@@ -66,7 +67,10 @@ function Reader({ target }: { target: Ref }) {
       if (!ref || (location?.book === ref.book && location.chapter === ref.chapter)) return
       setLocation(ref)
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => savePosition(ref), 1500)
+      timer = window.setTimeout(() => {
+        savePosition(ref)
+        useTrail.getState().visit(ref)
+      }, 1500)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
@@ -128,7 +132,7 @@ function Reader({ target }: { target: Ref }) {
         }}
         onTouchEnd={onTouchEnd}
       >
-        {previous && (
+        {previous && !focus && (
           <div className="no-print mt-4 text-center font-sans text-base">
             <ButtonLink variant="ghost" to={readerPath(previous)}>
               <ChevronLeft aria-hidden="true" className="size-4" /> {formatRef(previous)}
@@ -145,7 +149,7 @@ function Reader({ target }: { target: Ref }) {
           />
         ))}
         <div ref={sentinel} />
-        {next && (
+        {next && !focus && (
           <nav aria-label="Next chapter" className="no-print my-8 text-center font-sans text-base">
             <ButtonLink to={readerPath(next)}>
               {formatRef(next)} <ChevronRight aria-hidden="true" className="size-4" />

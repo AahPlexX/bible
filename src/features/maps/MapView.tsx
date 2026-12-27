@@ -21,6 +21,22 @@ const project = (point: LonLat) => projection(point)!
 
 export const distanceKm = (a: LonLat, b: LonLat) => Math.round(geoDistance(a, b) * EARTH_KM)
 
+/** Labels that fit without overlapping at this zoom level; the focused place wins. */
+function readableLabels(places: Place[], focus: Place | undefined, zoom: number): Set<string> {
+  const ordered = focus ? [focus, ...places.filter((place) => place !== focus)] : places
+  const taken: [number, number, number][] = []
+  const visible = new Set<string>()
+  for (const place of ordered) {
+    const [x, y] = project([place.lon, place.lat]).map((value) => value * zoom)
+    const width = place.name.length * 7 + 10
+    if (taken.some(([tx, ty, tw]) => Math.abs(ty - y) < 14 && x < tx + tw && tx < x + width))
+      continue
+    taken.push([x, y, width])
+    visible.add(place.id)
+  }
+  return visible
+}
+
 interface Props {
   geography: Geography
   places: Place[]
@@ -78,6 +94,7 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
   const zoomBy = (factor: number) => behaviour.current!.scaleBy(select(svg.current!), factor)
   const unit = 1 / transform.k
   const route = journey?.stops.map(([, lon, lat]) => project([lon, lat]))
+  const labelled = readableLabels(places, focus, transform.k)
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-line">
@@ -178,7 +195,7 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
                   r={(active ? 7 : 4) * unit}
                   className={active ? 'fill-accent' : 'fill-ink'}
                 />
-                {(active || places.length < 40) && (
+                {labelled.has(place.id) && (
                   <text x={x + 7 * unit} y={y + 4 * unit} fontSize={12 * unit} className="fill-ink">
                     {place.name}
                   </text>

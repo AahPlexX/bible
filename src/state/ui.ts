@@ -25,6 +25,9 @@ interface UiState {
   panel: Panel | null
   dialog: Dialog | null
   focus: boolean
+  /** Controls are briefly visible during distraction-free reading. */
+  recalled: boolean
+  setRecalled: (recalled: boolean) => void
   /** Chapter currently at the top of the reader. */
   location: Ref | null
   toast: string
@@ -41,6 +44,8 @@ export const useUi = create<UiState>()((set) => ({
   panel: null,
   dialog: null,
   focus: false,
+  recalled: false,
+  setRecalled: (recalled) => set({ recalled }),
   location: null,
   toast: '',
   select: (selection) => set({ selection }),

@@ -1,6 +1,7 @@
 import {
   ALargeSmall,
   ArrowLeftRight,
+  Bookmark,
   BookOpenText,
   ChevronDown,
   Columns2,
@@ -17,10 +18,14 @@ import { updateSettings, useSettings } from '../../state/settings'
 import { useTrail, useUi } from '../../state/ui'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
 import { Choices, Peek } from '../../ui/controls'
+import { cx } from '../../ui/cx'
+import { toggleBookmark } from '../annotate/bookmarks'
 import { usePlayer } from '../audio/player'
 
 export function ReaderHeader() {
   const location = useUi((state) => state.location)
+  const hidden = useUi((state) => state.focus && !state.recalled)
+  const focus = useUi((state) => state.focus)
   const { openDialog, openPanel, setFocus } = useUi.getState()
   const stops = useTrail((state) => state.stops)
   const previous = decodeRef(stops.at(-2) ?? '')
@@ -29,7 +34,15 @@ export function ReaderHeader() {
   const chapter = { book: location.book, chapter: location.chapter }
 
   return (
-    <header className="no-print sticky top-0 z-20 border-b border-line bg-page/95 backdrop-blur">
+    <header
+      // In distraction-free reading the toolbar is out of sight and inert until recalled.
+      className={cx(
+        'no-print top-0 z-20 border-b border-line bg-page/95 backdrop-blur',
+        focus ? 'fixed inset-x-0' : 'sticky',
+        hidden && 'sr-only',
+      )}
+      inert={hidden}
+    >
       <h1 className="sr-only">Reading {formatRef(chapter)}</h1>
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2">
         <Button
@@ -90,6 +103,13 @@ export function ReaderHeader() {
                 onClick={() => openPanel({ type: 'overview', book: chapter.book })}
               >
                 <Info aria-hidden="true" className="size-4" /> About this book
+              </Button>
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => useUi.getState().notify(toggleBookmark(chapter))}
+              >
+                <Bookmark aria-hidden="true" className="size-4" /> Bookmark this chapter
               </Button>
               <Button variant="ghost" className="justify-start" onClick={() => openDialog('trail')}>
                 <History aria-hidden="true" className="size-4" /> Recent passages

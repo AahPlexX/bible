@@ -110,6 +110,11 @@ test('offers distraction-free reading', async ({ page }) => {
   await page.getByRole('button', { name: 'Chapter tools' }).click()
   await page.getByRole('button', { name: 'Distraction-free reading' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  // The reading toolbar goes too, and returns briefly when asked for.
+  const passagePicker = page.getByRole('button', { name: /Choose another passage/ })
+  await expect(passagePicker).not.toBeInViewport({ timeout: 6000 })
+  await page.mouse.move(200, 20)
+  await expect(passagePicker).toBeInViewport()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 })
@@ -196,7 +201,11 @@ test('makes a quote card and a print preview', async ({ page }) => {
   await page.getByRole('button', { name: 'Save image' }).click()
   expect((await download).suggestedFilename()).toBe('JHN.3.16.png')
   await open(page, 'print?ref=PSA.23')
-  await expect(page.getByRole('article', { name: 'Print preview' })).toContainText('shepherd')
+  const preview = page.getByRole('region', { name: 'Print preview' })
+  await expect(preview).toContainText('shepherd')
+  await expect(preview.getByText('Page 1 of 1')).toBeVisible()
+  await page.getByLabel('To chapter').fill('30')
+  await expect(preview.getByText(/Page 2 of \d+/)).toBeVisible()
 })
 
 test('keeps working offline after saving a translation', async ({ page, context }) => {
@@ -231,4 +240,16 @@ test('narrates from a chosen verse', async ({ page }) => {
   await expect(bar.getByText('John 3:17')).toBeVisible()
   const spoken = await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)
   expect(spoken[0]).toContain('For God so loved')
+})
+
+test('bookmarks a whole chapter and swipes to the next', async ({ page }) => {
+  await page.getByRole('button', { name: 'Chapter tools' }).click()
+  await page.getByRole('button', { name: 'Bookmark this chapter' }).click()
+  await expect(page.getByText('Bookmarked John 3')).toBeVisible()
+
+  const article = page.locator('article').first()
+  const touch = (clientX: number) => ({ identifier: 0, clientX, clientY: 300 })
+  await article.dispatchEvent('touchstart', { touches: [touch(300)], changedTouches: [touch(300)] })
+  await article.dispatchEvent('touchend', { touches: [], changedTouches: [touch(100)] })
+  await expect(page).toHaveURL(/read\/JHN\/4$/)
 })

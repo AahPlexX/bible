@@ -135,6 +135,13 @@
     display: none !important;
   }
 
+  /* One preview sheet per physical page, at full size. */
+  .print-page {
+    zoom: 1 !important;
+    break-after: page;
+    overflow: hidden;
+  }
+
   :root,
   :root[data-theme] {
     color-scheme: light;
