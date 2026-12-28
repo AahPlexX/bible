@@ -2,6 +2,8 @@
 
 A Bible reader for any screen size: <https://aahplexx.github.io/bible/>
 
+- **Home:** resume where you left off, today’s plan and season, go to a reference
+  or pick a book.
 - **Read and find:** four translations, side by side or compared, search, topics,
   tabs, a second pane, distraction-free reading, a reading guide and saved profiles.
 - **Study:** cross-references, quotations and echoes, original words, word

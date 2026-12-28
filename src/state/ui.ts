@@ -30,6 +30,9 @@ interface UiState {
   selection: Selection | null
   panel: Panel | null
   dialog: Dialog | null
+  /** Book the passage picker should start on. */
+  pickerBook?: string
+  openPicker: (book?: string) => void
   focus: boolean
   /** Controls are briefly visible during distraction-free reading. */
   recalled: boolean
@@ -85,7 +88,8 @@ export const useUi = create<UiState>()((set) => ({
   setStill: (still) => set({ still }),
   select: (selection) => set({ selection }),
   openPanel: (panel) => set({ panel }),
-  openDialog: (dialog) => set({ dialog }),
+  openDialog: (dialog) => set({ dialog, pickerBook: undefined }),
+  openPicker: (pickerBook) => set({ dialog: 'picker', pickerBook }),
   setFocus: (focus) => set({ focus, selection: null, panel: null, dialog: null }),
   setLocation: (location) => set({ location }),
   notify: (toast) => set({ toast }),

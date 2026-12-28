@@ -87,7 +87,11 @@ test('34 · compares a quotation with its source', async ({ page }) => {
   await read(page, 'MAT/2')
   // The quoted words themselves are marked.
   await expect(page.locator('#v-MAT-2-15 span.decoration-1', { hasText: 'Egypt' })).toBeVisible()
-  await page.locator('#v-MAT-2-15').getByRole('button', { name: 'Quotation in verse 15' }).click()
+  await page
+    .locator('#v-MAT-2-15')
+    .getByRole('button', { name: 'Quotation and cross-references for verse 15' })
+    .click()
+  await panel(page).getByRole('button', { name: 'Compare the quotation side by side' }).click()
   const earlier = panel(page).getByRole('region', { name: 'Earlier: Hosea 11:1' })
   await expect(earlier).toContainText('Egypt')
   const later = panel(page).getByRole('region', { name: 'Later: Matthew 2:15' })

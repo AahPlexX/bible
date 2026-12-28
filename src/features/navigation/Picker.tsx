@@ -1,31 +1,25 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { BOOKS, DIVISIONS, getBook, type Division, type Testament } from '../../bible/books'
+import { getBook } from '../../bible/books'
 import { loadBook, useResource } from '../../bible/data'
 import { formatRef, readerPath, type Ref } from '../../bible/reference'
 import { useSettings } from '../../state/settings'
 import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
-import { Choices, Status } from '../../ui/controls'
-import { cx } from '../../ui/cx'
+import { Status } from '../../ui/controls'
 import { Sheet } from '../../ui/Sheet'
-
-type Filter = 'all' | Testament | Division
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'old', label: 'Old Testament' },
-  { value: 'new', label: 'New Testament' },
-  ...DIVISIONS.map((division) => ({ value: division, label: division })),
-]
+import { BookList, type BookFilter } from './BookList'
 
 /** Division → book → chapter → optional verse. */
 export function Picker() {
   const location = useUi((state) => state.location)
-  const [filter, setFilter] = useState<Filter>('all')
-  const [bookId, setBookId] = useState<string>()
-  const [chapter, setChapter] = useState<number>()
+  const [filter, setFilter] = useState<BookFilter>('all')
+  // The home page opens the picker with a book already chosen.
+  const [bookId, setBookId] = useState(() => useUi.getState().pickerBook)
+  const [chapter, setChapter] = useState<number | undefined>(() =>
+    bookId && getBook(bookId).chapters === 1 ? 1 : undefined,
+  )
   const navigate = useNavigate()
   const close = () => useUi.getState().openDialog(null)
 
@@ -60,43 +54,12 @@ export function Picker() {
         </Button>
       )}
       {!book && (
-        <>
-          <Choices
-            label="Section"
-            hideLabel
-            value={filter}
-            options={FILTERS}
-            onChange={setFilter}
-          />
-          {DIVISIONS.map((division) => {
-            const books = BOOKS.filter(
-              (item) =>
-                item.division === division &&
-                [`all`, item.testament, item.division].includes(filter),
-            )
-            if (!books.length) return null
-            return (
-              <section key={division} className="mt-5">
-                <h3 className="mb-2 text-xs font-bold text-muted uppercase">{division}</h3>
-                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {books.map((item) => (
-                    <li key={item.id}>
-                      <Button
-                        className={cx(
-                          'w-full justify-start',
-                          location?.book === item.id && 'border-2 border-accent',
-                        )}
-                        onClick={() => chooseBook(item.id)}
-                      >
-                        {item.name}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-        </>
+        <BookList
+          filter={filter}
+          onFilter={setFilter}
+          current={location?.book}
+          onPick={chooseBook}
+        />
       )}
       {book && !chapter && <NumberGrid label="Chapter" count={book.chapters} onPick={setChapter} />}
       {book && chapter && (

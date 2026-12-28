@@ -85,16 +85,22 @@ function cleanVerse(raw: string): Pick<Verse, 't' | 'n'> {
   return n.length ? { t: text, n } : { t: text }
 }
 
-const POETRY = /^(q\d?|qm\d?|pi\d?|li\d?|qr|qc)$/
+const POETRY = /^(q\d?|qm\d?|pi\d?|li\d?|qr)$/
 const PARAGRAPH = /^(p|m|mi|nb|pc|pmo|b)$/
-const HEADING = /^(s1|s2|d)$/
-const IGNORED = /^(id|ide|h|toc\d|mt\d?|ms\d?|mr|r|cl|is\d?|ip|ili\d?|ib|sp|qa)$/
+const HEADING = /^(s1|s2|d|qa|qc)$/
+const IGNORED = /^(id|ide|h|toc\d|mt\d?|ms\d?|mr|r|cl|is\d?|ip|ili\d?|ib|sp)$/
 
 function parseUsfm(source: string): { text: BookText; words: BookWords } {
   const chapters: RawVerse[][] = []
   let current: RawVerse | undefined
   let pending: Omit<Verse, 't'> = {}
   let indent = 0
+  // A title printed after a chapter's last verse, as at the end of Habakkuk 3.
+  let closing = ''
+  const endChapter = () => {
+    if (current && closing) current.raw += `\n${closing}`
+    closing = ''
+  }
 
   for (const chunk of source.split(/\r?\n|(?=\\v )/)) {
     const match = /^\\([a-z]+\d?)(?: (.*))?$/.exec(chunk)
@@ -102,6 +108,7 @@ function parseUsfm(source: string): { text: BookText; words: BookWords } {
     const body = match ? (match[2] ?? '') : chunk
 
     if (marker === 'c') {
+      endChapter()
       chapters.push([])
       current = undefined
       pending = {}
@@ -111,7 +118,9 @@ function parseUsfm(source: string): { text: BookText; words: BookWords } {
     } else if (HEADING.test(marker)) {
       const heading = cleanVerse(body).t
       pending.h = pending.h ? `${pending.h} · ${heading}` : heading
+      if (marker === 'd' && current) closing = body
     } else if (marker === 'v') {
+      closing = ''
       const [, number, text] = /^(\d+)\S*\s?(.*)$/.exec(body)!
       const chapter = chapters.at(-1)!
       while (chapter.length < Number(number) - 1) chapter.push({ raw: '', verse: {} })
@@ -130,6 +139,8 @@ function parseUsfm(source: string): { text: BookText; words: BookWords } {
       current.raw += ` ${chunk}`
     }
   }
+
+  endChapter()
 
   return {
     text: chapters.map((chapter) =>

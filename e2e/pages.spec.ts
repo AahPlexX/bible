@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const PAGES = [
+  '',
   'read/JHN/3/16',
   'read/PSA/23',
   'search?q=still+waters',

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore, type ComponentType } from 'react'
 import { createHashRouter, Navigate, RouterProvider } from 'react-router'
 import { decodeRef, readerPath } from '../bible/reference'
+import { HomePage } from '../features/home/HomePage'
 import { watchShared } from '../features/privacy/publish'
 import { ReaderRoute } from '../features/reader/ReaderPage'
 import { TodayRedirect } from '../features/reminders/TodayRedirect'
@@ -14,7 +15,7 @@ import { AppShell } from './AppShell'
 import { useTheme } from './useTheme'
 
 /** Opens wherever this device last was. */
-function Home() {
+function Resume() {
   const positions = recordsOf(useLibrary.getState().records, 'position')
   const mine = positions.find((position) => position.device === deviceId())
   const ref = decodeRef(mine?.ref ?? '') ?? { book: 'JHN', chapter: 1 }
@@ -28,7 +29,7 @@ function Problem() {
         This page could not load. If you are offline, it may not be saved on this device yet.
       </p>
       <ButtonLink to="/" reloadDocument>
-        Back to reading
+        Back to the home page
       </ButtonLink>
     </div>
   )
@@ -166,7 +167,8 @@ const router = createHashRouter([
       {
         errorElement: <Problem />,
         children: [
-          { index: true, element: <Home /> },
+          { index: true, element: <HomePage /> },
+          { path: 'read', element: <Resume /> },
           { path: 'read/:book/:chapter/:verse?', element: <ReaderRoute /> },
           { path: 'today', element: <TodayRedirect /> },
           ...PAGES,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
-import { Bookmark, GitBranch, HelpCircle, Link2, Quote, StickyNote } from 'lucide-react'
+import { Bookmark, GitBranch, HelpCircle, Link2, StickyNote } from 'lucide-react'
 import { Link } from 'react-router'
 import { getBook } from '../../bible/books'
 import { translationName, type TranslationId } from '../../bible/data'
@@ -24,7 +24,7 @@ import { verseElementId } from './verseId'
 import { HIGHLIGHT_CLASS, VerseText } from './VerseText'
 
 const MARGIN_BUTTON =
-  'print:hidden inline-flex size-6 items-center justify-center rounded align-middle text-muted hover:text-accent'
+  'print:hidden inline-flex h-6 w-5 items-center justify-center rounded align-middle text-muted hover:text-accent'
 
 function MarginButton({
   label,
@@ -217,24 +217,16 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
             </span>
           )}
         </span>
-        {primary && settings.markers && references?.[key] && (
-          <MarginButton
-            label={`Cross-references for verse ${number}`}
-            panel={{ type: 'references', ref: { ...here, verse: number } }}
-          >
-            <Link2 aria-hidden="true" className="size-3.5" />
-          </MarginButton>
-        )}
-        {primary && settings.markers && echoes?.[key] && (
+        {primary && settings.markers && (references?.[key] || echoes?.[key]) && (
           <MarginButton
             label={
-              echoes[key].some(([, kind]) => kind === 'quote')
-                ? `Quotation in verse ${number}`
-                : `Echo in verse ${number}`
+              echoes?.[key]?.some(([, kind]) => kind === 'quote')
+                ? `Quotation and cross-references for verse ${number}`
+                : `Cross-references for verse ${number}`
             }
-            panel={{ type: 'echo', ref: { ...here, verse: number } }}
+            panel={{ type: 'references', ref: { ...here, verse: number } }}
           >
-            <Quote aria-hidden="true" className="size-3.5" />
+            <Link2 aria-hidden="true" className="size-3" />
           </MarginButton>
         )}
         {primary && asked > 0 && (

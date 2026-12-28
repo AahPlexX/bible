@@ -60,15 +60,8 @@ export function Navigation() {
 }
 
 function SectionLink({ section }: { section: Section }) {
-  const { pathname } = useLocation()
-  const reading = section.to === '/' && pathname.startsWith('/read')
   return (
-    <NavLink
-      to={section.to}
-      className={cx(ITEM, 'text-center')}
-      aria-current={reading ? 'page' : undefined}
-      end={section.to === '/'}
-    >
+    <NavLink to={section.to} className={cx(ITEM, 'text-center')} end={section.to === '/'}>
       <section.icon aria-hidden="true" className="size-5" />
       {section.label}
     </NavLink>

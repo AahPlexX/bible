@@ -27,7 +27,7 @@ export function BundlePage() {
       <div className="page space-y-4">
         <h1 className="page-title">Shared study</h1>
         <Empty>This link is incomplete or damaged. Ask for a new one.</Empty>
-        <ButtonLink to="/">Go to reading</ButtonLink>
+        <ButtonLink to="/read">Go to reading</ButtonLink>
       </div>
     )
 
