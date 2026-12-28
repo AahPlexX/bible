@@ -58,3 +58,37 @@ test('gives each browser tab its own set of passage tabs', async ({ context }) =
   const tabs = first.getByRole('navigation', { name: 'Open passages' })
   await expect(tabs.getByRole('button', { name: 'John 3', exact: true })).toHaveCount(2)
 })
+
+test('catches up on changes it missed while in the back-forward cache', async ({ page }) => {
+  await page.goto('#/library?tab=notes')
+  await expect(page.getByText('No notes to show.')).toBeVisible()
+
+  // Written by another tab while this one was not listening.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const note = {
+          id: 'elsewhere',
+          kind: 'note',
+          book: 'JHN',
+          chapter: 3,
+          from: 16,
+          to: 16,
+          text: 'Written elsewhere',
+          history: [],
+          updatedAt: Date.now(),
+        }
+        const value = JSON.stringify({ state: { records: { elsewhere: note } }, version: 0 })
+        const open = indexedDB.open('keyval-store')
+        open.onsuccess = () => {
+          const transaction = open.result.transaction('keyval', 'readwrite')
+          transaction.objectStore('keyval').put(value, 'bible-library')
+          transaction.oncomplete = () => resolve()
+        }
+      }),
+  )
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  )
+  await expect(page.getByText('Written elsewhere')).toBeVisible()
+})

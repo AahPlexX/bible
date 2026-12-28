@@ -22,7 +22,6 @@ import { STRUCTURES } from './content/structures'
 import { PATHWAYS } from './content/pathways'
 import { decodeRef } from './bible/reference'
 import { selectRecords } from './features/archive/export'
-import { mergeSaved } from './state/library'
 import type { LibraryRecord, Records } from './state/records'
 
 const byId = (...records: LibraryRecord[]): Records =>
@@ -39,22 +38,6 @@ const note = (id: string, extra: object = {}): LibraryRecord => ({
   text: 'private thought',
   history: [],
   ...extra,
-})
-
-describe('saving from more than one browser tab', () => {
-  const saved = (...records: LibraryRecord[]) =>
-    JSON.stringify({ state: { records: byId(...records) }, version: 0 })
-
-  it('keeps what a tab that is behind has never seen', () => {
-    const result = mergeSaved(saved(note('a'), note('b')), saved(note('c')))
-    expect(Object.keys(JSON.parse(result).state.records).sort()).toEqual(['a', 'b', 'c'])
-  })
-
-  it('does not undo a deletion or bring back an older edit', () => {
-    const deleted = note('a', { updatedAt: 2, deleted: true, history: [1] })
-    const result = JSON.parse(mergeSaved(saved(deleted), saved(note('a'))))
-    expect(result.state.records.a.deleted).toBe(true)
-  })
 })
 
 describe('measures', () => {

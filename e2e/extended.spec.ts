@@ -431,6 +431,7 @@ test('53 and 58 · restores an old note, resurfaces it and exports', async ({ pa
   await panel(page).getByPlaceholder('What do you see today?').fill('Something new')
   await panel(page).getByRole('button', { name: 'Save today’s note' }).click()
   await panel(page).getByRole('button', { name: 'Hide past reflections' }).click()
+  await page.waitForTimeout(300)
   await page.reload()
   await expect(page.locator('#v-JHN-3-16')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0)

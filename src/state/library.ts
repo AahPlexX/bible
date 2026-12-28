@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { del, get, update } from 'idb-keyval'
+import { del, get, set } from 'idb-keyval'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { mergeRecords } from './merge'
@@ -19,13 +19,7 @@ interface Library {
 
 export const newId = () => crypto.randomUUID()
 
-export function mergeSaved(stored: string | undefined, next: string): string {
-  if (!stored) return next
-  const before = JSON.parse(stored) as { state: { records: Records } }
-  const after = JSON.parse(next) as { state: { records: Records } }
-  after.state.records = mergeRecords(before.state.records, Object.values(after.state.records))
-  return JSON.stringify(after)
-}
+export const LIBRARY_KEY = 'bible-library'
 
 export const useLibrary = create<Library>()(
   persist(
@@ -52,12 +46,11 @@ export const useLibrary = create<Library>()(
       merge: (incoming) => setState({ records: mergeRecords(getState().records, incoming) }),
     }),
     {
-      name: 'bible-library',
+      name: LIBRARY_KEY,
       storage: createJSONStorage(() => ({
         getItem: async (name) => (await get<string>(name)) ?? null,
-        // Read, merge and write in one transaction, so a browser tab that is behind
-        // cannot overwrite what another one saved. Deletions are records too.
-        setItem: (name, value) => update<string>(name, (stored) => mergeSaved(stored, value)),
+        // One write with no read first, so a change survives the page closing right after.
+        setItem: (name, value) => set(name, value),
         removeItem: (name) => del(name),
       })),
     },
