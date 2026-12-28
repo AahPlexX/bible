@@ -10,7 +10,8 @@ import type { RecordOf } from '../../state/records'
 import { useSettings } from '../../state/settings'
 import { Button } from '../../ui/Button'
 import { Choices, Status, Toggle } from '../../ui/controls'
-import { PagedPreview, PAPERS, type Paper } from './PagedPreview'
+import { PagedPreview, PAPERS, type Paper, type PrintBlock } from './PagedPreview'
+import { chunkText, groupVerses } from './paginate'
 
 interface Options {
   headings: boolean
@@ -53,8 +54,12 @@ export function PrintPage() {
   const blocks = useMemo(() => {
     if (!data) return []
     const attached = options.notes ? notes.filter((note) => note.book === initial.book) : []
+    const passage = passageBlocks(data, initial.book, range, options, attached)
+    // The translation name never ends up alone on a last sheet.
+    const end = passage.at(-1)
+    if (end) end.keepWithNext = true
     return [
-      ...passageBlocks(data, initial.book, range, options, attached),
+      ...passage,
       {
         key: 'translation',
         content: <p className="mt-6 font-sans text-xs">{translationName(translation)}</p>,
@@ -135,9 +140,6 @@ export function PrintPage() {
   )
 }
 
-/** Verses per block: small enough to flow across pages, large enough to read as paragraphs. */
-const MAX_BLOCK = 6
-
 function passageBlocks(
   data: BookText,
   book: string,
@@ -145,65 +147,65 @@ function passageBlocks(
   options: Options,
   notes: RecordOf<'note'>[],
 ) {
-  const blocks: { key: string; content: React.ReactNode }[] = []
+  const blocks: PrintBlock[] = []
   for (let chapter = first; chapter <= last; chapter++) {
     blocks.push({
       key: `${chapter}`,
       content: <h2 className="pt-3 pb-2 text-xl font-semibold">{formatRef({ book, chapter })}</h2>,
+      keepWithNext: true,
     })
-    let group: { verse: Verse; number: number }[] = []
-    const flush = () => {
-      if (!group.length) return
-      const attached = notes.filter(
-        (note) => note.chapter === chapter && group.some((item) => item.number === note.to),
-      )
+    const verses = (data[chapter - 1] ?? [])
+      .map((verse, index) => ({ ...verse, number: index + 1 }))
+      .filter(({ number }) => !(chapter === first && number < from))
+      .filter(({ number }) => !(chapter === last && number > to))
+    for (const group of groupVerses(verses)) {
       blocks.push({
         key: `${chapter}:${group[0].number}`,
-        content: <Paragraph verses={group} notes={attached} options={options} />,
+        content: <Paragraph verses={group} options={options} />,
       })
-      group = []
+      const attached = notes.filter(
+        (note) => note.chapter === chapter && group.some((verse) => verse.number === note.to),
+      )
+      blocks.push(...attached.flatMap(noteBlocks))
     }
-    ;(data[chapter - 1] ?? []).forEach((verse, index) => {
-      const number = index + 1
-      if ((chapter === first && number < from) || (chapter === last && number > to)) return
-      if (verse.p || verse.h || group.length >= MAX_BLOCK) flush()
-      group.push({ verse, number })
-    })
-    flush()
   }
   return blocks
 }
 
+function noteBlocks(note: RecordOf<'note'>): PrintBlock[] {
+  return chunkText(note.text).map((piece, index) => ({
+    key: `${note.id}:${index}`,
+    content: (
+      <p className="border-l-4 border-neutral-400 pl-3 font-sans text-[0.85em] whitespace-pre-wrap">
+        {piece || '\u00a0'}
+      </p>
+    ),
+  }))
+}
+
 function Paragraph({
   verses,
-  notes,
   options,
 }: {
-  verses: { verse: Verse; number: number }[]
-  notes: RecordOf<'note'>[]
+  verses: (Verse & { number: number })[]
   options: Options
 }) {
   return (
     <div className="pb-2">
-      {options.headings && verses[0].verse.h && (
-        <h3 className="pt-2 font-sans text-[0.9em] font-semibold">{verses[0].verse.h}</h3>
+      {options.headings && verses[0].h && (
+        <h3 className="pt-2 font-sans text-[0.9em] font-semibold">{verses[0].h}</h3>
       )}
       <p>
-        {verses.map(({ verse, number }) => (
-          <span key={number} className={verse.q ? 'block pl-6 whitespace-pre-line' : undefined}>
-            {options.numbers && <sup className="mr-0.5 font-sans">{number}</sup>}
+        {verses.map((verse) => (
+          <span
+            key={verse.number}
+            className={verse.q ? 'block pl-6 whitespace-pre-line' : undefined}
+          >
+            {options.numbers && <sup className="mr-0.5 font-sans">{verse.number}</sup>}
             {verse.t}{' '}
           </span>
         ))}
       </p>
-      {notes.map((note) => (
-        <p
-          key={note.id}
-          className="my-2 border-l-4 border-neutral-400 pl-3 font-sans text-[0.85em] whitespace-pre-wrap"
-        >
-          {note.text}
-        </p>
-      ))}
     </div>
   )
 }

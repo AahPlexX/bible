@@ -155,7 +155,9 @@
   .print-page {
     zoom: 1 !important;
     break-after: page;
-    overflow: hidden;
+    /* Never clip: anything that does not fit continues on another sheet. */
+    height: auto !important;
+    box-decoration-break: clone;
   }
 
   :root,

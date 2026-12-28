@@ -523,3 +523,33 @@ test('keeps floating controls clear of the narration bar', async ({ page }) => {
     .toBeLessThanOrEqual(0)
   await player.getByRole('button', { name: 'Stop narration' }).click()
 })
+
+test('prints a long handout on exactly the pages previewed, losing nothing', async ({ page }) => {
+  await open(page, 'lessons')
+  await page.getByPlaceholder('Title of a new lesson or study').fill('Life in the Spirit')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await page.getByPlaceholder(/Add a passage/).fill('Romans 8:1-39')
+  await page.getByRole('button', { name: 'Add passage' }).click()
+  await page.getByRole('button', { name: 'Add talking point' }).click()
+  await page
+    .getByRole('list', { name: 'Outline' })
+    .getByRole('textbox', { name: 'Talking point' })
+    .fill(`${'Nothing can separate us. '.repeat(300)}The very end.`)
+  await page.getByText('Handout preview').click()
+
+  const preview = page.getByRole('region', { name: 'Print preview' })
+  await expect(preview).toContainText('The very end.')
+  await expect(preview).toContainText('separate us from the love of God')
+  // No page holds more than fits inside its margins.
+  const overflowing = () =>
+    preview
+      .locator('.print-page')
+      .evaluateAll(
+        (pages) => pages.filter((sheet) => sheet.scrollHeight > sheet.clientHeight + 1).length,
+      )
+  await expect.poll(overflowing).toBe(0)
+
+  const shown = Number((await preview.getByText(/^Page 1 of/).innerText()).split(' of ')[1])
+  const pdf = await page.pdf({ preferCSSPageSize: true })
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(shown)
+})

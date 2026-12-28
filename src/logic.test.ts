@@ -9,6 +9,7 @@ import { decodeInvite, encodeInvite } from './features/groups/invite'
 import { hiddenWords } from './features/memorize/recall'
 import { review } from './features/memorize/schedule'
 import { dateOfReading, rescheduledStart } from './features/plans/schedule'
+import { chunkText, groupVerses, paginate } from './features/print/paginate'
 import { findTerms, segmentText } from './features/reader/segments'
 import { parseQuery, score } from './features/search/match'
 import { readBackup } from './features/sync/backup'
@@ -193,5 +194,26 @@ describe('merging and sharing', () => {
     expect(decodeInvite(encodeInvite(group))).toMatchObject({ name: group.name, id: group.id })
     expect(decodeInvite(encodeInvite({ ...group, id: 'settings' }))).toBeUndefined()
     expect(decodeInvite('%%%')).toBeUndefined()
+  })
+})
+
+describe('printing', () => {
+  it('moves a heading to the next page with what follows it', () => {
+    expect(paginate([60, 30, 30], 100)).toEqual([[0, 1], [2]])
+    expect(paginate([60, 30, 30], 100, [false, true, false])).toEqual([[0], [1, 2]])
+    expect(paginate([500, 20], 100, [true])).toEqual([[0], [1]])
+  })
+
+  it('cuts long content without losing any of it', () => {
+    const text = `${'word '.repeat(400).trim()}\n\nlast line`
+    const pieces = chunkText(text, 100)
+    expect(pieces.every((piece) => piece.length <= 100)).toBe(true)
+    expect(pieces.join(' ').split(/\s+/)).toEqual(text.split(/\s+/))
+
+    const verses: { number: number; p?: 1 }[] = Array.from({ length: 39 }, (_, number) => ({
+      number,
+    }))
+    expect(groupVerses(verses).every((group) => group.length <= 6)).toBe(true)
+    expect(groupVerses(verses).flat()).toEqual(verses)
   })
 })

@@ -12,8 +12,15 @@ export type Paper = keyof typeof PAPERS
 const MARGIN_MM = 18
 const PX_PER_MM = 96 / 25.4
 
+export interface PrintBlock {
+  key: string
+  content: ReactNode
+  /** Headings stay on the same page as what follows them. */
+  keepWithNext?: boolean
+}
+
 interface Props {
-  blocks: { key: string; content: ReactNode }[]
+  blocks: PrintBlock[]
   paper: Paper
   /** Leave a blank column for handwriting. */
   wideMargin?: boolean
@@ -38,7 +45,11 @@ export function PagedPreview({ blocks, paper, wideMargin }: Props) {
     const heights = [...measure.current!.children].map(
       (child) => child.getBoundingClientRect().height,
     )
-    const next = paginate(heights, contentHeight)
+    const next = paginate(
+      heights,
+      contentHeight,
+      blocks.map((block) => Boolean(block.keepWithNext)),
+    )
     setPages((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next))
   }, [blocks, contentWidth, contentHeight, fontsReady])
 
