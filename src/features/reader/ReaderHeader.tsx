@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { TRANSLATIONS, type TranslationId } from '../../bible/data'
-import { decodeRef, formatRef, readerPath } from '../../bible/reference'
+import { decodeRef, formatRef, readerPath, shortRef } from '../../bible/reference'
 import { updateSettings, useSettings } from '../../state/settings'
 import { useTrail, useUi } from '../../state/ui'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
@@ -47,8 +47,9 @@ export function ReaderHeader() {
           aria-label={`${formatRef(chapter)}. Choose another passage`}
           onClick={() => openDialog('picker')}
         >
-          <span className="truncate">{formatRef(chapter)}</span>
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
+          <span className="truncate max-[340px]:hidden">{formatRef(chapter)}</span>
+          <span className="hidden truncate max-[340px]:inline">{shortRef(chapter)}</span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 max-[340px]:hidden" />
         </Button>
         <Peek
           label="Translations"

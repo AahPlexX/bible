@@ -36,11 +36,11 @@ export function SecondPane({ passage }: { passage: Ref }) {
   return (
     <aside
       aria-label="Second passage"
-      className="no-print fixed inset-x-0 bottom-(--nav-height) z-20 flex h-(--pane-height) flex-col border-t border-line bg-page lg:top-0 lg:bottom-0 lg:left-auto lg:h-auto lg:w-(--pane-width) lg:border-t-0 lg:border-l"
+      className="no-print fixed inset-x-0 bottom-(--nav-height) z-20 flex h-(--pane-height) flex-col border-t border-line bg-page docked:top-0 docked:bottom-0 docked:left-auto docked:h-auto docked:w-(--pane-width) docked:border-t-0 docked:border-l"
     >
       <div className="@container border-b border-line bg-surface px-2 py-1">
         <div className="flex flex-wrap items-center gap-1">
-          <div className="flex w-full gap-1 @lg:w-auto @lg:flex-1">
+          <div className="@docked:w-auto @docked:flex-1 flex w-full gap-1">
             <label className="min-w-0 flex-1">
               <span className="sr-only">Book in second pane</span>
               <select
@@ -84,7 +84,7 @@ export function SecondPane({ passage }: { passage: Ref }) {
           >
             <ChevronRight aria-hidden="true" className="size-5" />
           </IconButton>
-          <span className="flex-1 @lg:hidden" />
+          <span className="@docked:hidden flex-1" />
           <IconButton
             label="Search in second pane"
             aria-expanded={searching}

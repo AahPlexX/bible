@@ -36,6 +36,13 @@ export function formatRef({ book, chapter, verse, end }: Ref): string {
   return `${label} ${chapter}${span ? `:${span}` : ''}`
 }
 
+/** A compact chapter label for very narrow screens, e.g. "1 Cor 13". */
+export function shortRef({ book, chapter }: Ref): string {
+  const { osis, chapters } = getBook(book)
+  const name = osis.replace(/^(\d)/, '$1 ')
+  return chapters === 1 ? name : `${name} ${chapter}`
+}
+
 export function readerPath({ book, chapter, verse }: Ref): string {
   return `/read/${book}/${chapter}${verse ? `/${verse}` : ''}`
 }

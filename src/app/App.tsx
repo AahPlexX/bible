@@ -7,6 +7,7 @@ import { TodayRedirect } from '../features/reminders/TodayRedirect'
 import { watchReminders } from '../features/reminders/watch'
 import { deviceId } from '../features/sync/position'
 import { recordsOf, useLibrary } from '../state/library'
+import { watchOtherTabs } from '../state/otherTabs'
 import { ButtonLink } from '../ui/Button'
 import { Status } from '../ui/controls'
 import { AppShell } from './AppShell'
@@ -201,9 +202,11 @@ export function App() {
   useEffect(() => {
     if (!hydrated) return
     void import('../features/sync/pairing').then(({ resumePairing }) => resumePairing())
+    const stopFollowingTabs = watchOtherTabs()
     const stopSharing = watchShared()
     const stopReminding = watchReminders()
     return () => {
+      stopFollowingTabs()
       stopSharing()
       stopReminding()
     }

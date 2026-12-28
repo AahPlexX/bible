@@ -14,9 +14,9 @@ const SecondPane = lazy(() =>
 
 /** Height of the second pane on narrow screens, and its width on wide ones. */
 const SPLIT = {
-  narrow: '[--pane-height:30dvh] lg:[--pane-width:30vw]',
-  even: '[--pane-height:45dvh] lg:[--pane-width:45vw]',
-  wide: '[--pane-height:65dvh] lg:[--pane-width:60vw]',
+  narrow: '[--pane-height:30dvh] docked:[--pane-width:30vw]',
+  even: '[--pane-height:45dvh] docked:[--pane-width:45vw]',
+  wide: '[--pane-height:65dvh] docked:[--pane-width:60vw]',
 }
 
 export function AppShell() {
@@ -53,12 +53,13 @@ export function AppShell() {
         pane
           ? cx(
               SPLIT[split],
-              'lg:pr-(--pane-width) lg:[--pane-height:0px] lg:[--panel-width:var(--pane-width)] print:pr-0',
+              'print:pr-0 docked:pr-(--pane-width) docked:[--pane-height:0px] docked:[--panel-width:var(--pane-width)]',
             )
-          : beside && 'lg:pr-[26rem] lg:[--panel-width:26rem] print:pr-0',
+          : beside &&
+              'print:pr-0 docked:pr-[min(26rem,45vw)] docked:[--panel-width:min(26rem,45vw)]',
         focus
           ? '[--nav-height:0rem]'
-          : '[--nav-height:calc(4rem+env(safe-area-inset-bottom))] lg:pl-24 lg:[--nav-height:0rem] print:pl-0',
+          : '[--nav-height:calc(4rem+env(safe-area-inset-bottom))] print:pl-0 docked:pl-24 docked:[--nav-height:0rem]',
       )}
     >
       <a

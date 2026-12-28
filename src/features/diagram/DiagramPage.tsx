@@ -143,7 +143,7 @@ function Workspace({
       <div
         role="toolbar"
         aria-label="Edit the selected phrase"
-        className="fixed inset-x-2 bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] z-20 mx-auto max-w-2xl space-y-2 rounded-2xl border border-line bg-surface p-2 shadow-2xl lg:left-24"
+        className="fixed inset-x-2 bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] z-20 mx-auto max-w-2xl space-y-2 rounded-2xl border border-line bg-surface p-2 shadow-2xl docked:left-24"
       >
         {splitting && line ? (
           <div

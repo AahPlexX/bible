@@ -1,6 +1,7 @@
 /** Live, encrypted device-to-device exchange. No server stores anything. */
 import { create } from 'zustand'
 import { useLibrary } from '../../state/library'
+import { changedSince } from '../../state/merge'
 import { parseRecords, type LibraryRecord } from '../../state/records'
 import type { Channel } from './channel'
 
@@ -67,11 +68,7 @@ export async function connect(roomId: string, secret: string, channel: Channel) 
   // Forward later changes. Merging an identical record is a no-op, so this cannot loop.
   const unsubscribe = useLibrary.subscribe((state, previous) => {
     if (state.records === previous.records) return
-    send(
-      Object.values(state.records).filter(
-        (record) => previous.records[record.id]?.updatedAt !== record.updatedAt,
-      ),
-    )
+    send(changedSince(state.records, previous.records))
   })
 
   leavers.set(roomId, () => {

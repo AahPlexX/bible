@@ -1,6 +1,6 @@
 /** Passages held open side by side in time, each remembering its own place. */
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
 import { encodeRef, type Ref } from '../../bible/reference'
 import type { Anchor } from '../reader/anchor'
 
@@ -40,6 +40,22 @@ const newTab = (ref: Ref): Tab => ({
 
 /** Pinned tabs stay at the front. */
 const arrange = (tabs: Tab[]) => [...tabs].sort((a, b) => Number(!a.pinned) - Number(!b.pinned))
+
+/**
+ * Each browser window keeps its own workspace while it is open. A new window starts
+ * from whichever was saved last.
+ */
+const perWindow: StateStorage = {
+  getItem: (name) => sessionStorage.getItem(name) ?? localStorage.getItem(name),
+  setItem: (name, value) => {
+    sessionStorage.setItem(name, value)
+    localStorage.setItem(name, value)
+  },
+  removeItem: (name) => {
+    sessionStorage.removeItem(name)
+    localStorage.removeItem(name)
+  },
+}
 
 export const useTabs = create<Tabs>()(
   persist(
@@ -116,6 +132,6 @@ export const useTabs = create<Tabs>()(
         },
       }
     },
-    { name: 'bible-tabs' },
+    { name: 'bible-tabs', storage: createJSONStorage(() => perWindow) },
   ),
 )

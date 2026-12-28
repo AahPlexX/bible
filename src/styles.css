@@ -4,6 +4,12 @@
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 @import '@fontsource-variable/noto-serif-hebrew';
 
+@custom-variant docked {
+  @media (width >= 64rem), (orientation: landscape) and (height <= 32rem) and (width >= 36rem) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);

@@ -25,7 +25,7 @@ test('a note written on one device appears on the other', async ({ browser }) =>
   await second.goto('#/settings')
   await second.getByPlaceholder('Or enter a code').fill(code)
   await second.getByRole('button', { name: 'Link', exact: true }).click()
-  await expect(second.getByText(/Connected to 1 device/)).toBeVisible(CONNECT)
+  await expect(second.getByText(/Connected to 1 other device or tab/)).toBeVisible(CONNECT)
 
   await first.goto('#/read/JHN/3')
   await first.getByRole('button', { name: 'Verse 16', exact: true }).first().click()

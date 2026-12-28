@@ -77,7 +77,7 @@ export function SelectionBar() {
     <div
       role="region"
       aria-label="Actions for the selected passage"
-      className="no-print fixed right-[calc(var(--panel-width,0rem)+0.5rem)] bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] left-2 z-30 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-2xl"
+      className="no-print fixed right-[calc(var(--panel-width,0rem)+0.5rem)] bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] left-2 z-30 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-2xl docked:left-[6.5rem]"
     >
       <div className="flex items-center justify-between gap-2 pl-2">
         <p className="text-sm font-semibold" aria-live="polite">

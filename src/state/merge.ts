@@ -1,5 +1,12 @@
 import type { LibraryRecord, RecordOf, Records } from './records'
 
+/** The records that are new or newer than they were. */
+export function changedSince(records: Records, previous: Records): LibraryRecord[] {
+  return Object.values(records).filter(
+    (record) => previous[record.id]?.updatedAt !== record.updatedAt,
+  )
+}
+
 /**
  * Keeps the newest version of each record. Deletions are records too, so they travel.
  * If two devices edited the same note independently, the older text is kept as a copy.

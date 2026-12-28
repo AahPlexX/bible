@@ -32,7 +32,7 @@ export function SyncSection() {
           </p>
           <p role="status" className="text-sm">
             {peers
-              ? `Connected to ${peers} device${peers > 1 ? 's' : ''}.`
+              ? `Connected to ${peers} other device${peers > 1 ? 's' : ''} or tab${peers > 1 ? 's' : ''}.`
               : 'Waiting for your other device to open the site with this code.'}
           </p>
           <Button

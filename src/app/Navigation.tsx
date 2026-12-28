@@ -17,9 +17,9 @@ export function Navigation() {
   return (
     <nav
       aria-label="Main"
-      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:w-24 lg:overflow-y-auto lg:border-t-0 lg:border-r"
+      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] docked:inset-y-0 docked:right-auto docked:w-24 docked:overflow-y-auto docked:border-t-0 docked:border-r"
     >
-      <ul className="flex h-16 items-center justify-around lg:h-auto lg:flex-col lg:gap-1 lg:py-3">
+      <ul className="flex h-16 items-center justify-around docked:h-auto docked:flex-col docked:gap-1 docked:py-3">
         {SECTIONS.filter((section) => section.pinned).map((section) => (
           <li key={section.to} className={cx(section.pinned === 'rail' && 'hidden lg:block')}>
             <SectionLink section={section} />
