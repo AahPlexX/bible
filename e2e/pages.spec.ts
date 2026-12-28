@@ -17,6 +17,17 @@ const PAGES = [
   'card?ref=JHN.3.16',
   'print?ref=PSA.23',
   'settings',
+  'words?w=mercy',
+  'lessons',
+  'diagram?ref=JHN.3.16',
+  'family?ref=LUK.15',
+  'live',
+  'prayer',
+  'seasons',
+  'start',
+  'coverage',
+  'present?ref=JHN.3.16',
+  'bundle?d=broken',
 ]
 
 async function settle(page: Page) {

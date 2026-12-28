@@ -4,7 +4,8 @@ import { ArrowLeft, Volume2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { loadLexicon, loadWords, useResource } from '../../bible/data'
 import { decodeRef, formatRef, readerPath, type Ref } from '../../bible/reference'
-import { Button } from '../../ui/Button'
+import { useUi } from '../../state/ui'
+import { Button, ButtonLink } from '../../ui/Button'
 import { Empty, Status } from '../../ui/controls'
 import { Definition } from '../reader/VerseText'
 import { speechAvailable } from '../audio/player'
@@ -23,6 +24,12 @@ export function Words({ verse, word }: { verse: Ref; word?: string }) {
 
   return (
     <div className="space-y-4">
+      {word && (
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => spotlight(word)}>Light up “{word}” nearby</Button>
+          <ButtonLink to={`/words?w=${encodeURIComponent(word)}`}>Across the Bible</ButtonLink>
+        </div>
+      )}
       {word && <Definition term={word} />}
       {word && !initial && !chosen && (
         <p className="text-sm text-muted">
@@ -49,6 +56,13 @@ export function Words({ verse, word }: { verse: Ref; word?: string }) {
       )}
     </div>
   )
+}
+
+function spotlight(word: string) {
+  const { setSpotlight, openPanel, select } = useUi.getState()
+  setSpotlight(word)
+  openPanel(null)
+  select(null)
 }
 
 function pronounce(lemma: string, language: 'he' | 'el') {
@@ -102,6 +116,9 @@ function Entry({ strongs }: { strongs: string }) {
           <strong>Translated as:</strong> {data.usage}
         </p>
       )}
+      <ButtonLink className="w-full" to={`/words?strongs=${strongs}`}>
+        Which books use this root most?
+      </ButtonLink>
       <Button
         className="w-full"
         onClick={() => setShown(shown ? 0 : PAGE)}

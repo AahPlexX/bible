@@ -1,11 +1,14 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore, type ComponentType } from 'react'
 import { createHashRouter, Navigate, RouterProvider } from 'react-router'
 import { decodeRef, readerPath } from '../bible/reference'
-import { recordsOf, useLibrary } from '../state/library'
-import { deviceId } from '../features/sync/position'
+import { watchShared } from '../features/privacy/publish'
 import { ReaderRoute } from '../features/reader/ReaderPage'
-import { Status } from '../ui/controls'
+import { TodayRedirect } from '../features/reminders/TodayRedirect'
+import { watchReminders } from '../features/reminders/watch'
+import { deviceId } from '../features/sync/position'
+import { recordsOf, useLibrary } from '../state/library'
 import { ButtonLink } from '../ui/Button'
+import { Status } from '../ui/controls'
 import { AppShell } from './AppShell'
 import { useTheme } from './useTheme'
 
@@ -30,6 +33,129 @@ function Problem() {
   )
 }
 
+/** A route whose code is downloaded the first time it is visited. */
+function page<M>(path: string, load: () => Promise<M>, pick: (module: M) => ComponentType) {
+  return { path, lazy: async () => ({ Component: pick(await load()) }) }
+}
+
+const PAGES = [
+  page(
+    'search',
+    () => import('../features/search/SearchPage'),
+    (m) => m.SearchPage,
+  ),
+  page(
+    'topics/:topic?',
+    () => import('../features/topics/TopicsPage'),
+    (m) => m.TopicsPage,
+  ),
+  page(
+    'library',
+    () => import('../features/annotate/LibraryPage'),
+    (m) => m.LibraryPage,
+  ),
+  page(
+    'plans',
+    () => import('../features/plans/PlansPage'),
+    (m) => m.PlansPage,
+  ),
+  page(
+    'memorize',
+    () => import('../features/memorize/MemorizePage'),
+    (m) => m.MemorizePage,
+  ),
+  page(
+    'groups',
+    () => import('../features/groups/GroupsPage'),
+    (m) => m.GroupsPage,
+  ),
+  page(
+    'groups/:id',
+    () => import('../features/groups/GroupPage'),
+    (m) => m.GroupPage,
+  ),
+  page(
+    'join',
+    () => import('../features/groups/JoinPage'),
+    (m) => m.JoinPage,
+  ),
+  page(
+    'map',
+    () => import('../features/maps/MapPage'),
+    (m) => m.MapPage,
+  ),
+  page(
+    'timeline',
+    () => import('../features/timeline/TimelinePage'),
+    (m) => m.TimelinePage,
+  ),
+  page(
+    'card',
+    () => import('../features/share/CardPage'),
+    (m) => m.CardPage,
+  ),
+  page(
+    'print',
+    () => import('../features/print/PrintPage'),
+    (m) => m.PrintPage,
+  ),
+  page(
+    'settings',
+    () => import('../features/settings/SettingsPage'),
+    (m) => m.SettingsPage,
+  ),
+  page(
+    'words',
+    () => import('../features/words/WordsPage'),
+    (m) => m.WordsPage,
+  ),
+  page(
+    'bundle',
+    () => import('../features/bundles/BundlePage'),
+    (m) => m.BundlePage,
+  ),
+  page(
+    'lessons',
+    () => import('../features/lessons/LessonsPage'),
+    (m) => m.LessonsPage,
+  ),
+  page(
+    'diagram',
+    () => import('../features/diagram/DiagramPage'),
+    (m) => m.DiagramPage,
+  ),
+  page(
+    'family',
+    () => import('../features/family/FamilyPage'),
+    (m) => m.FamilyPage,
+  ),
+  page(
+    'live',
+    () => import('../features/live/LivePage'),
+    (m) => m.LivePage,
+  ),
+  page(
+    'prayer',
+    () => import('../features/prayer/PrayerPage'),
+    (m) => m.PrayerPage,
+  ),
+  page(
+    'seasons',
+    () => import('../features/seasons/SeasonsPage'),
+    (m) => m.SeasonsPage,
+  ),
+  page(
+    'start',
+    () => import('../features/start/StartPage'),
+    (m) => m.StartPage,
+  ),
+  page(
+    'coverage',
+    () => import('../features/coverage/CoveragePage'),
+    (m) => m.CoveragePage,
+  ),
+]
+
 const router = createHashRouter([
   {
     element: <AppShell />,
@@ -41,86 +167,22 @@ const router = createHashRouter([
         children: [
           { index: true, element: <Home /> },
           { path: 'read/:book/:chapter/:verse?', element: <ReaderRoute /> },
-          {
-            path: 'search',
-            lazy: async () => ({
-              Component: (await import('../features/search/SearchPage')).SearchPage,
-            }),
-          },
-          {
-            path: 'topics/:topic?',
-            lazy: async () => ({
-              Component: (await import('../features/topics/TopicsPage')).TopicsPage,
-            }),
-          },
-          {
-            path: 'library',
-            lazy: async () => ({
-              Component: (await import('../features/annotate/LibraryPage')).LibraryPage,
-            }),
-          },
-          {
-            path: 'plans',
-            lazy: async () => ({
-              Component: (await import('../features/plans/PlansPage')).PlansPage,
-            }),
-          },
-          {
-            path: 'memorize',
-            lazy: async () => ({
-              Component: (await import('../features/memorize/MemorizePage')).MemorizePage,
-            }),
-          },
-          {
-            path: 'groups',
-            lazy: async () => ({
-              Component: (await import('../features/groups/GroupsPage')).GroupsPage,
-            }),
-          },
-          {
-            path: 'groups/:id',
-            lazy: async () => ({
-              Component: (await import('../features/groups/GroupPage')).GroupPage,
-            }),
-          },
-          {
-            path: 'join',
-            lazy: async () => ({
-              Component: (await import('../features/groups/JoinPage')).JoinPage,
-            }),
-          },
-          {
-            path: 'map',
-            lazy: async () => ({ Component: (await import('../features/maps/MapPage')).MapPage }),
-          },
-          {
-            path: 'timeline',
-            lazy: async () => ({
-              Component: (await import('../features/timeline/TimelinePage')).TimelinePage,
-            }),
-          },
-          {
-            path: 'card',
-            lazy: async () => ({
-              Component: (await import('../features/share/CardPage')).CardPage,
-            }),
-          },
-          {
-            path: 'print',
-            lazy: async () => ({
-              Component: (await import('../features/print/PrintPage')).PrintPage,
-            }),
-          },
-          {
-            path: 'settings',
-            lazy: async () => ({
-              Component: (await import('../features/settings/SettingsPage')).SettingsPage,
-            }),
-          },
+          { path: 'today', element: <TodayRedirect /> },
+          ...PAGES,
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },
     ],
+  },
+  // The room presentation fills the screen, without the app around it.
+  {
+    ...page(
+      'present',
+      () => import('../features/present/PresentPage'),
+      (m) => m.PresentPage,
+    ),
+    errorElement: <Problem />,
+    HydrateFallback: Status,
   },
 ])
 
@@ -139,6 +201,12 @@ export function App() {
   useEffect(() => {
     if (!hydrated) return
     void import('../features/sync/pairing').then(({ resumePairing }) => resumePairing())
+    const stopSharing = watchShared()
+    const stopReminding = watchReminders()
+    return () => {
+      stopSharing()
+      stopReminding()
+    }
   }, [hydrated])
 
   return hydrated ? <RouterProvider router={router} /> : <Status />

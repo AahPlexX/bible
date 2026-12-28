@@ -33,6 +33,8 @@ export default defineConfig({
         // The app shell is precached; Bible data is cached as it is used or saved.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['data/**'],
+        // Lets a tapped reading reminder open the right place.
+        importScripts: ['notification.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith(`${'/bible/'}data/`),

@@ -1,10 +1,10 @@
 import { useNavigate, useSearchParams } from 'react-router'
 import { findPlan } from '../../content/plans'
 import { useLibrary } from '../../state/library'
-import { useSettings } from '../../state/settings'
+import { getSettings, useSettings } from '../../state/settings'
 import { Button, ButtonLink } from '../../ui/Button'
 import { Empty } from '../../ui/controls'
-import { DisplayNameField } from './GroupsPage'
+import { DisplayNameField } from './DisplayNameField'
 import { decodeInvite } from './invite'
 
 export function JoinPage() {
@@ -16,6 +16,7 @@ export function JoinPage() {
   if (!group)
     return (
       <div className="page">
+        <h1 className="page-title">Join a group</h1>
         <Empty>This invite link is incomplete or damaged. Ask for a new one.</Empty>
         <ButtonLink className="mt-4" to="/groups">
           Go to groups
@@ -25,7 +26,8 @@ export function JoinPage() {
 
   const join = () => {
     const { records, save } = useLibrary.getState()
-    if (!records[group.id] || records[group.id].deleted) save(group)
+    if (!records[group.id] || records[group.id].deleted)
+      save({ ...group, quiet: !getSettings().shareProgress })
     navigate(`/groups/${group.id}`, { replace: true })
   }
 

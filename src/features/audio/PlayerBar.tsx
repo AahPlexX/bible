@@ -1,15 +1,41 @@
 import { useEffect, useState } from 'react'
-import { LocateFixed, Pause, Play, Settings2, SkipBack, SkipForward, Square } from 'lucide-react'
+import {
+  LocateFixed,
+  Mic,
+  Pause,
+  Play,
+  Settings2,
+  SkipBack,
+  SkipForward,
+  Square,
+} from 'lucide-react'
 import { Link } from 'react-router'
 import { formatRef, readerPath } from '../../bible/reference'
 import { updateSettings, useSettings } from '../../state/settings'
+import { useUi } from '../../state/ui'
 import { IconButton } from '../../ui/Button'
 import { Choices, Peek, Range } from '../../ui/controls'
-import { usePlayer, type SleepTimer } from './player'
+import { useSpeakerMap } from '../speakers/useSpeakers'
+import { timerChoice, TIMERS, toTimer, usePlayer } from './player'
+
+/** Publishes the bar's height so that other floating controls can sit above it. */
+function publishHeight(node: HTMLDivElement) {
+  const root = document.documentElement.style
+  const observer = new ResizeObserver(() =>
+    root.setProperty('--player-height', `${node.offsetHeight}px`),
+  )
+  observer.observe(node)
+  return () => {
+    observer.disconnect()
+    root.removeProperty('--player-height')
+  }
+}
 
 export function PlayerBar() {
   const { ref, playing, follow, message } = usePlayer()
   const { pause, resume, stop, skip, setFollow } = usePlayer.getState()
+  const { speakers: showSpeakers } = useSettings()
+  const speakers = useSpeakerMap(ref?.book ?? 'GEN', showSpeakers && ref !== null)
 
   // Scrolling by hand lets the visitor browse without being pulled back.
   useEffect(() => {
@@ -23,15 +49,24 @@ export function PlayerBar() {
   }, [])
 
   if (!ref) return null
+  const speaking = speakers?.[`${ref.chapter}:${ref.verse}`]?.join(' & ')
+
+  /** Speaking a reflection on the verse just heard. */
+  const dictate = () => {
+    pause()
+    useUi.getState().openPanel({ type: 'note', ref, dictate: true })
+  }
 
   return (
     <div
+      ref={publishHeight}
       role="region"
       aria-label="Narration"
-      className="no-print flex items-center gap-1 border-t border-line bg-surface px-2 py-1"
+      className="no-print flex flex-wrap items-center justify-end gap-x-1 border-t border-line bg-surface px-2 py-1"
     >
-      <Link to={readerPath(ref)} className="min-w-0 flex-1 px-2 text-sm font-semibold">
+      <Link to={readerPath(ref)} className="min-w-32 flex-1 px-2 text-sm font-semibold">
         <span className="block truncate">{formatRef(ref)}</span>
+        {speaking && <span className="block text-xs font-normal text-muted">{speaking}</span>}
         {message && (
           <span role="alert" className="block text-xs font-normal text-muted">
             {message}
@@ -43,6 +78,9 @@ export function PlayerBar() {
           <LocateFixed aria-hidden="true" className="size-5" />
         </IconButton>
       )}
+      <IconButton label="Dictate a note on this verse" onClick={dictate}>
+        <Mic aria-hidden="true" className="size-5" />
+      </IconButton>
       <IconButton label="Previous verse" onClick={() => skip(-1)}>
         <SkipBack aria-hidden="true" className="size-5" />
       </IconButton>
@@ -73,22 +111,6 @@ export function PlayerBar() {
   )
 }
 
-const TIMERS = [
-  { value: 'off', label: 'Off' },
-  { value: 'chapter', label: 'End of chapter' },
-  { value: '5', label: '5 min' },
-  { value: '15', label: '15 min' },
-  { value: '30', label: '30 min' },
-] as const
-
-type TimerChoice = (typeof TIMERS)[number]['value']
-
-function toTimer(choice: TimerChoice): SleepTimer {
-  if (choice === 'off' || choice === 'chapter') return { type: choice }
-  const minutes = Number(choice)
-  return { type: 'time', at: Date.now() + minutes * 60_000, minutes }
-}
-
 function useVoices() {
   const [voices, setVoices] = useState(() => window.speechSynthesis?.getVoices() ?? [])
   useEffect(() => {
@@ -100,7 +122,7 @@ function useVoices() {
 }
 
 function NarrationSettings() {
-  const { speechRate, voice } = useSettings()
+  const { speechRate, voice, narrationVolume } = useSettings()
   const sleep = usePlayer((state) => state.sleep)
   const voices = useVoices()
 
@@ -115,9 +137,18 @@ function NarrationSettings() {
         format={(value) => `${value.toFixed(1)}×`}
         onChange={(value) => updateSettings({ speechRate: value })}
       />
+      <Range
+        label="Voice volume"
+        value={narrationVolume}
+        min={0.1}
+        max={1}
+        step={0.1}
+        format={(value) => `${Math.round(value * 100)}%`}
+        onChange={(value) => updateSettings({ narrationVolume: value })}
+      />
       <Choices
         label="Stop automatically"
-        value={sleep.type === 'time' ? (String(sleep.minutes) as TimerChoice) : sleep.type}
+        value={timerChoice(sleep)}
         options={[...TIMERS]}
         onChange={(value) => usePlayer.getState().setSleep(toTimer(value))}
       />
@@ -139,7 +170,7 @@ function NarrationSettings() {
           </select>
         </label>
       )}
-      <p className="text-xs text-muted">Speed and voice apply from the next verse.</p>
+      <p className="text-xs text-muted">Speed, volume and voice apply from the next verse.</p>
     </div>
   )
 }

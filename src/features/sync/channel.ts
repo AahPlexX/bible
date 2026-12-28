@@ -15,15 +15,24 @@ export const ownDevices: Channel = {
 }
 
 const belongsTo = (record: LibraryRecord, groupId: string) =>
-  (record.kind === 'comment' || record.kind === 'groupProgress') && record.groupId === groupId
+  (record.kind === 'comment' ||
+    record.kind === 'groupProgress' ||
+    record.kind === 'question' ||
+    record.kind === 'answer' ||
+    record.kind === 'shared') &&
+  record.groupId === groupId
 
 /**
- * Group members exchange only that group's comments and progress. A peer can never
- * overwrite a private record by reusing its id.
+ * Group members exchange only that group's posts, progress and explicitly shared
+ * items. A peer can never overwrite a private record by reusing its id.
+ * `withheld` lets a member keep some records back, such as checkmarks.
  */
-export function groupChannel(groupId: string): Channel {
+export function groupChannel(
+  groupId: string,
+  withheld: (record: LibraryRecord) => boolean = () => false,
+): Channel {
   return {
-    outgoing: (record) => belongsTo(record, groupId),
+    outgoing: (record) => belongsTo(record, groupId) && !withheld(record),
     incoming: (record, local) =>
       belongsTo(record, groupId) && (!local[record.id] || belongsTo(local[record.id], groupId)),
   }

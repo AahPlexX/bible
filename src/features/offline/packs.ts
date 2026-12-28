@@ -2,7 +2,7 @@
 import { BOOKS } from '../../bible/books'
 import { dataUrl, lexiconChunk, TRANSLATIONS } from '../../bible/data'
 import { decodeRef } from '../../bible/reference'
-import { findPlan } from '../../content/plans'
+import type { Plan } from '../../content/plans'
 
 /** Must match the runtime cache name in vite.config.ts. */
 export const DATA_CACHE = 'bible-data'
@@ -27,6 +27,12 @@ const dictionaryFiles = 'abcdefghijklmnopqrstuvwyz'
   .split('')
   .map((letter) => `dictionary/${letter}.json`)
 
+/** One file per 200 people. */
+const peopleFiles = [
+  'people/index.json',
+  ...Array.from({ length: 16 }, (_, index) => `people/detail/${index}.json`),
+]
+
 export const PACKS: Pack[] = [
   ...TRANSLATIONS.map((translation) => ({
     id: translation.id,
@@ -37,8 +43,13 @@ export const PACKS: Pack[] = [
   {
     id: 'study',
     name: 'Study tools',
-    detail: 'Original words, cross-references and dictionary, about 18 MB',
-    files: [...perBook('words'), ...perBook('xrefs'), ...lexiconFiles, ...dictionaryFiles],
+    detail: 'Original words, references, people, speakers and dictionary, about 25 MB',
+    files: [
+      ...['words', 'xrefs', 'echoes', 'speakers', 'people/books'].flatMap(perBook),
+      ...peopleFiles,
+      ...lexiconFiles,
+      ...dictionaryFiles,
+    ],
   },
   {
     id: 'maps',
@@ -49,12 +60,10 @@ export const PACKS: Pack[] = [
 ]
 
 /** The books a reading plan needs, in one translation. */
-export function planPack(planId: string, translation: string): Pack | undefined {
-  const plan = findPlan(planId)
-  if (!plan) return undefined
+export function planPack(plan: Plan, translation: string): Pack {
   const books = new Set(plan.days.flat().map((ref) => decodeRef(ref)!.book))
   return {
-    id: `plan-${planId}`,
+    id: `plan-${plan.id}`,
     name: `Reading plan: ${plan.name}`,
     detail: `${books.size} books in ${translation.toUpperCase()}`,
     files: [...books].map((book) => `translations/${translation}/${book}.json`),

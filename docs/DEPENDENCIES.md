@@ -46,14 +46,23 @@ takes milliseconds in a worker), a date library, and a CSS-in-JS layer.
 
 ## Data sources
 
-| Data                                    | Source                                 | Licence       |
-| --------------------------------------- | -------------------------------------- | ------------- |
-| BSB, WEB, KJV (with Strong's tags), ASV | eBible.org USFM                        | Public domain |
-| Cross-references                        | openbible.info                         | CC BY 4.0     |
-| Place coordinates                       | openbibleinfo/Bible-Geocoding-Data     | CC BY 4.0     |
-| Hebrew and Greek lexicon                | openscriptures/strongs                 | CC BY-SA      |
-| Dictionary                              | Easton's Bible Dictionary (1897), CCEL | Public domain |
-| Coastlines, borders, rivers, lakes      | Natural Earth                          | Public domain |
+| Data                                    | Source                                 | Licence                  |
+| --------------------------------------- | -------------------------------------- | ------------------------ |
+| BSB, WEB, KJV (with Strong's tags), ASV | eBible.org USFM                        | Public domain            |
+| Cross-references                        | openbible.info                         | CC BY 4.0                |
+| Place coordinates                       | openbibleinfo/Bible-Geocoding-Data     | CC BY 4.0                |
+| Hebrew and Greek lexicon                | openscriptures/strongs                 | CC BY-SA                 |
+| Dictionary                              | Easton's Bible Dictionary (1897), CCEL | Public domain            |
+| Coastlines, borders, rivers, lakes      | Natural Earth                          | Public domain            |
+| People, family ties, life events        | robertrouse/theographic-bible-metadata | CC BY-SA 4.0             |
+| Speakers by verse                       | sillsdev/Glyssen                       | MIT                      |
+| Quotations and echoes                   | BSB footnotes and openbible.info       | Public domain, CC BY 4.0 |
 
 The converted data is committed under `public/data`, so a deploy never depends on
 those sites being reachable. `pnpm build:data` regenerates it.
+
+## Added for the second feature set
+
+No new packages. Soundscapes use Web Audio, dictation uses the browser's speech
+recognition, study links use `CompressionStream`, and reminders are a standard
+calendar file.

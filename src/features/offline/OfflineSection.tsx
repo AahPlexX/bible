@@ -4,12 +4,14 @@ import { useRecords } from '../../state/library'
 import { useSettings } from '../../state/settings'
 import { useUi } from '../../state/ui'
 import { Button, IconButton } from '../../ui/Button'
+import { useAllPlans } from '../plans/allPlans'
 import { isSaved, PACKS, planPack, removePack, savePack, type Pack } from './packs'
 
 export function OfflineSection() {
   const plans = useRecords('plan')
   const { translation } = useSettings()
-  const packs = [...PACKS, ...plans.flatMap((plan) => planPack(plan.planId, translation) ?? [])]
+  const active = useAllPlans().filter((plan) => plans.some((record) => record.planId === plan.id))
+  const packs = [...PACKS, ...active.map((plan) => planPack(plan, translation))]
   const voices = window.speechSynthesis?.getVoices().filter((voice) => voice.localService).length
 
   return (

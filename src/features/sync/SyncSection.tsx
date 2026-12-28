@@ -1,9 +1,5 @@
 import { useState } from 'react'
-import { useLibrary } from '../../state/library'
-import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
-import { downloadRecords, importFile } from './backup'
-import { ownDevices } from './channel'
 import { createCode, normaliseCode, pair, pairingCode, pairingRoom, unpair } from './pairing'
 import { useConnections } from './peer'
 
@@ -11,18 +7,11 @@ export function SyncSection() {
   const [code, setCode] = useState(pairingCode)
   const [entry, setEntry] = useState('')
   const peers = useConnections((state) => state.peers[pairingRoom()])
-  const notify = useUi((state) => state.notify)
 
   const start = (next: string) => {
     pair(next)
     setCode(next)
     setEntry('')
-  }
-
-  const importBackup = async (file?: File) => {
-    if (!file) return
-    const count = await importFile(file, ownDevices)
-    notify(count ? `Merged ${count} items` : 'That file is not a Bible backup.')
   }
 
   return (
@@ -83,31 +72,6 @@ export function SyncSection() {
           </form>
         </div>
       )}
-      <div className="border-t border-line pt-4">
-        <h3 className="font-semibold">Backup file</h3>
-        <p className="mb-2 text-sm text-muted">
-          Importing merges with what is here. Nothing newer is overwritten. Keep the file private:
-          it contains your notes.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={() =>
-              downloadRecords(Object.values(useLibrary.getState().records), 'bible-backup.json')
-            }
-          >
-            Export backup
-          </Button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-accent">
-            Import backup
-            <input
-              type="file"
-              accept="application/json,.json"
-              className="sr-only"
-              onChange={(event) => void importBackup(event.target.files?.[0])}
-            />
-          </label>
-        </div>
-      </div>
     </section>
   )
 }

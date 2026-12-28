@@ -28,7 +28,8 @@ export const useLibrary = create<Library>()(
         const previous = getState().records[id]
         // Strictly increasing per record, even if two saves share a millisecond.
         const updatedAt = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1)
-        const record = { ...draft, id, updatedAt } as LibraryRecord
+        const createdAt = previous?.createdAt ?? draft.createdAt ?? updatedAt
+        const record = { ...draft, id, createdAt, updatedAt } as LibraryRecord
         if (record.kind === 'note' && previous?.kind === 'note')
           record.history = [...previous.history, previous.updatedAt].slice(-30)
         setState({ records: { ...getState().records, [id]: record } })

@@ -2,15 +2,17 @@ import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Link } from 'react-router'
 import { decodeRef, formatRef, readerPath } from '../../bible/reference'
-import { findPlan, PLANS, type Plan } from '../../content/plans'
+import { PLANS, type Plan } from '../../content/plans'
 import { useLibrary, useRecords } from '../../state/library'
 import type { RecordOf } from '../../state/records'
 import { Button } from '../../ui/Button'
 import { Choices } from '../../ui/controls'
+import { useAllPlans } from './allPlans'
 import { dateOfReading, rescheduledStart, toIsoDate } from './schedule'
 
 export function PlansPage() {
   const active = useRecords('plan')
+  const all = useAllPlans()
   const [theme, setTheme] = useState('All')
   const [length, setLength] = useState<'any' | 'month' | 'quarter' | 'long'>('any')
   const [daysPerWeek, setDaysPerWeek] = useState(7)
@@ -21,7 +23,7 @@ export function PlansPage() {
     quarter: (days: number) => days > 31 && days <= 100,
     long: (days: number) => days > 100,
   }
-  const available = PLANS.filter(
+  const available = all.filter(
     (plan) =>
       (theme === 'All' || plan.theme === theme) &&
       fits[length](plan.days.length) &&
@@ -41,7 +43,7 @@ export function PlansPage() {
     <div className="page">
       <h1 className="page-title">Reading plans</h1>
       {active.map((item) => {
-        const plan = findPlan(item.planId)
+        const plan = all.find((candidate) => candidate.id === item.planId)
         return plan && <ActivePlan key={item.id} record={item} plan={plan} />
       })}
       <section aria-labelledby="find-plan">

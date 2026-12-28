@@ -3,6 +3,7 @@ import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { Choices, Range, Toggle } from '../../ui/controls'
 import { Sheet } from '../../ui/Sheet'
+import { Profiles } from './Profiles'
 
 /** A side sheet that leaves the text visible, so each change previews live. */
 export function DisplayPanel() {
@@ -86,7 +87,28 @@ export function DisplayPanel() {
             checked={settings.prompts}
             onChange={(prompts) => updateSettings({ prompts })}
           />
+          <Toggle
+            label="Show who is speaking"
+            checked={settings.speakers}
+            onChange={(speakers) => updateSettings({ speakers })}
+          />
+          <Toggle
+            label="Literary structure"
+            checked={settings.structure}
+            onChange={(structure) => updateSettings({ structure })}
+          />
         </div>
+        <Choices
+          label="Pause before reading"
+          value={settings.stillness}
+          onChange={(stillness) => updateSettings({ stillness })}
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'breath', label: 'One breath' },
+            { value: 'moments', label: 'A few moments' },
+          ]}
+        />
+        <Profiles />
         <Button
           onClick={() => {
             const { theme, font, fontSize, lineHeight, columnWidth } = DEFAULT_SETTINGS

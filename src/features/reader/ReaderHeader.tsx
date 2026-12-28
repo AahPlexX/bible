@@ -1,15 +1,11 @@
 import {
   ALargeSmall,
   ArrowLeftRight,
-  Bookmark,
   BookOpenText,
   ChevronDown,
   Columns2,
-  History,
-  Info,
-  Maximize2,
-  Play,
   Search,
+  X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { TRANSLATIONS, type TranslationId } from '../../bible/data'
@@ -19,14 +15,13 @@ import { useTrail, useUi } from '../../state/ui'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
 import { Choices, Peek } from '../../ui/controls'
 import { cx } from '../../ui/cx'
-import { toggleBookmark } from '../annotate/bookmarks'
-import { usePlayer } from '../audio/player'
+import { TabStrip } from '../tabs/TabStrip'
 
 export function ReaderHeader() {
   const location = useUi((state) => state.location)
   const hidden = useUi((state) => state.focus && !state.recalled)
   const focus = useUi((state) => state.focus)
-  const { openDialog, openPanel, setFocus } = useUi.getState()
+  const { openDialog } = useUi.getState()
   const stops = useTrail((state) => state.stops)
   const previous = decodeRef(stops.at(-2) ?? '')
   const navigate = useNavigate()
@@ -44,10 +39,11 @@ export function ReaderHeader() {
       inert={hidden}
     >
       <h1 className="sr-only">Reading {formatRef(chapter)}</h1>
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2">
+      <TabStrip />
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2 max-[380px]:gap-0">
         <Button
           variant="soft"
-          className="min-w-0 text-base font-semibold"
+          className="min-w-0 text-base font-semibold max-[380px]:px-2 max-[380px]:text-sm"
           aria-label={`${formatRef(chapter)}. Choose another passage`}
           onClick={() => openDialog('picker')}
         >
@@ -57,8 +53,8 @@ export function ReaderHeader() {
         <Peek
           label="Translations"
           trigger={
-            <Button variant="ghost">
-              <Columns2 aria-hidden="true" className="size-4" />
+            <Button variant="ghost" className="max-[380px]:px-1">
+              <Columns2 aria-hidden="true" className="size-4 max-[380px]:hidden" />
               <TranslationLabel />
               <span className="sr-only">translations</span>
             </Button>
@@ -75,74 +71,36 @@ export function ReaderHeader() {
               <ArrowLeftRight aria-hidden="true" className="size-5" />
             </IconButton>
           )}
-          <ButtonLink variant="ghost" to="/search" aria-label="Search" className="hidden sm:flex">
+          <ButtonLink variant="ghost" to="/search" aria-label="Search" className="max-sm:hidden">
             <Search aria-hidden="true" className="size-5" />
           </ButtonLink>
           <IconButton label="Text and appearance" onClick={() => openDialog('display')}>
             <ALargeSmall aria-hidden="true" className="size-5" />
           </IconButton>
-          <Peek
-            label="Chapter tools"
-            trigger={
-              <IconButton label="Chapter tools">
-                <BookOpenText aria-hidden="true" className="size-5" />
-              </IconButton>
-            }
-          >
-            <div className="grid gap-1">
-              <Button
-                variant="ghost"
-                className="justify-start"
-                onClick={() => usePlayer.getState().play({ ...chapter, verse: 1 })}
-              >
-                <Play aria-hidden="true" className="size-4" /> Listen to this chapter
-              </Button>
-              <Button
-                variant="ghost"
-                className="justify-start"
-                onClick={() => openPanel({ type: 'overview', book: chapter.book })}
-              >
-                <Info aria-hidden="true" className="size-4" /> About this book
-              </Button>
-              <Button
-                variant="ghost"
-                className="justify-start"
-                onClick={() => useUi.getState().notify(toggleBookmark(chapter))}
-              >
-                <Bookmark aria-hidden="true" className="size-4" /> Bookmark this chapter
-              </Button>
-              <Button variant="ghost" className="justify-start" onClick={() => openDialog('trail')}>
-                <History aria-hidden="true" className="size-4" /> Recent passages
-              </Button>
-              <Button variant="ghost" className="justify-start" onClick={() => setFocus(true)}>
-                <Maximize2 aria-hidden="true" className="size-4" /> Distraction-free reading
-              </Button>
-              <ButtonLink
-                variant="ghost"
-                className="justify-start"
-                to={`/map?ref=${chapter.book}.${chapter.chapter}`}
-              >
-                Map of this chapter
-              </ButtonLink>
-              <ButtonLink
-                variant="ghost"
-                className="justify-start"
-                to={`/timeline?ref=${chapter.book}.${chapter.chapter}`}
-              >
-                Place on the timeline
-              </ButtonLink>
-              <ButtonLink
-                variant="ghost"
-                className="justify-start"
-                to={`/print?ref=${chapter.book}.${chapter.chapter}`}
-              >
-                Print this chapter
-              </ButtonLink>
-            </div>
-          </Peek>
+          <IconButton label="Chapter tools" onClick={() => openDialog('tools')}>
+            <BookOpenText aria-hidden="true" className="size-5" />
+          </IconButton>
         </div>
       </div>
+      <Spotlit />
     </header>
+  )
+}
+
+/** Says which word is lit up and turns it off. */
+function Spotlit() {
+  const spotlight = useUi((state) => state.spotlight)
+  if (!spotlight) return null
+  return (
+    <div className="flex items-center justify-center gap-1 pb-1 text-sm">
+      <p role="status">“{spotlight}” and its forms are lit up</p>
+      <IconButton
+        label="Stop lighting up this word"
+        onClick={() => useUi.getState().setSpotlight('')}
+      >
+        <X aria-hidden="true" className="size-4" />
+      </IconButton>
+    </div>
   )
 }
 

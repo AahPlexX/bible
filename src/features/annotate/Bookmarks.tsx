@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Share2, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { decodeRef, formatRef, readerPath } from '../../bible/reference'
 import { useLibrary, useRecords } from '../../state/library'
 import type { RecordOf } from '../../state/records'
+import { useUi } from '../../state/ui'
 import { Button, IconButton } from '../../ui/Button'
 import { Empty } from '../../ui/controls'
+import { copyBundleLink } from '../bundles/bundle'
+import { bundleFor } from '../bundles/fromRecords'
+import { VisibilityControl } from '../privacy/VisibilityControl'
 
 export function Bookmarks() {
   const bookmarks = useRecords('bookmark')
@@ -67,17 +71,11 @@ function Section({
   collections: RecordOf<'collection'>[]
   collection?: RecordOf<'collection'>
 }) {
-  const { save, remove } = useLibrary.getState()
+  const { remove, save } = useLibrary.getState()
 
   const rename = () => {
     const next = window.prompt('Rename collection', title)?.trim()
     if (next) save({ ...collection!, name: next.slice(0, 100) })
-  }
-
-  const swap = (index: number, step: 1 | -1) => {
-    const [a, b] = [items[index], items[index + step]]
-    save({ ...a, order: b.order })
-    save({ ...b, order: a.order })
   }
 
   return (
@@ -103,52 +101,139 @@ function Section({
       </div>
       {!items.length && <Empty>Nothing saved here yet.</Empty>}
       <ul className="space-y-2">
-        {items.map((bookmark, index) => {
-          const ref = decodeRef(bookmark.ref)
-          if (!ref) return null
-          return (
-            <li key={bookmark.id} className="card flex flex-wrap items-center gap-2 py-2">
-              <Link className="min-w-32 flex-1 font-semibold underline" to={readerPath(ref)}>
-                {formatRef(ref)}
-              </Link>
-              <label>
-                <span className="sr-only">Collection for {formatRef(ref)}</span>
-                <select
-                  className="field w-40"
-                  value={collection?.id ?? ''}
-                  onChange={(event) =>
-                    save({ ...bookmark, collectionId: event.target.value || undefined })
-                  }
-                >
-                  <option value="">Quick bookmarks</option>
-                  {collections.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <IconButton
-                label={`Move ${formatRef(ref)} up`}
-                disabled={index === 0}
-                onClick={() => swap(index, -1)}
-              >
-                <ArrowUp aria-hidden="true" className="size-4" />
-              </IconButton>
-              <IconButton
-                label={`Move ${formatRef(ref)} down`}
-                disabled={index === items.length - 1}
-                onClick={() => swap(index, 1)}
-              >
-                <ArrowDown aria-hidden="true" className="size-4" />
-              </IconButton>
-              <IconButton label={`Remove ${formatRef(ref)}`} onClick={() => remove(bookmark.id)}>
-                <Trash2 aria-hidden="true" className="size-4" />
-              </IconButton>
-            </li>
-          )
-        })}
+        {items.map((bookmark, index) => (
+          <Item
+            key={bookmark.id}
+            bookmark={bookmark}
+            collections={collections}
+            previous={items[index - 1]}
+            next={items[index + 1]}
+          />
+        ))}
       </ul>
+      {collection && <SharePack collection={collection} empty={!items.length} />}
     </section>
+  )
+}
+
+function Item({
+  bookmark,
+  collections,
+  previous,
+  next,
+}: {
+  bookmark: RecordOf<'bookmark'>
+  collections: RecordOf<'collection'>[]
+  previous?: RecordOf<'bookmark'>
+  next?: RecordOf<'bookmark'>
+}) {
+  const { save, remove } = useLibrary.getState()
+  const ref = decodeRef(bookmark.ref)
+  if (!ref) return null
+  const inCollection = collections.some((item) => item.id === bookmark.collectionId)
+
+  const swap = (other: RecordOf<'bookmark'>) => {
+    save({ ...bookmark, order: other.order })
+    save({ ...other, order: bookmark.order })
+  }
+
+  return (
+    <li className="card flex flex-wrap items-center gap-2 py-2">
+      <Link className="min-w-32 flex-1 font-semibold underline" to={readerPath(ref)}>
+        {formatRef(ref)}
+      </Link>
+      <label>
+        <span className="sr-only">Collection for {formatRef(ref)}</span>
+        <select
+          className="field w-40"
+          value={inCollection ? bookmark.collectionId : ''}
+          onChange={(event) => save({ ...bookmark, collectionId: event.target.value || undefined })}
+        >
+          <option value="">Quick bookmarks</option>
+          {collections.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <IconButton
+        label={`Move ${formatRef(ref)} up`}
+        disabled={!previous}
+        onClick={() => swap(previous!)}
+      >
+        <ArrowUp aria-hidden="true" className="size-4" />
+      </IconButton>
+      <IconButton
+        label={`Move ${formatRef(ref)} down`}
+        disabled={!next}
+        onClick={() => swap(next!)}
+      >
+        <ArrowDown aria-hidden="true" className="size-4" />
+      </IconButton>
+      <IconButton label={`Remove ${formatRef(ref)}`} onClick={() => remove(bookmark.id)}>
+        <Trash2 aria-hidden="true" className="size-4" />
+      </IconButton>
+      {inCollection && (
+        <label className="w-full">
+          <span className="sr-only">Introduction for {formatRef(ref)}</span>
+          <input
+            className="field"
+            placeholder="Add a short introduction (optional)"
+            defaultValue={bookmark.note ?? ''}
+            maxLength={2000}
+            onBlur={(event) => save({ ...bookmark, note: event.target.value.trim() || undefined })}
+          />
+        </label>
+      )}
+    </li>
+  )
+}
+
+/** Turns a collection into a link others can preview and copy. */
+function SharePack({ collection, empty }: { collection: RecordOf<'collection'>; empty: boolean }) {
+  const [perDay, setPerDay] = useState('')
+
+  const share = async () => {
+    const { records } = useLibrary.getState()
+    const bundle = bundleFor(records, collection, perDay ? Number(perDay) : undefined)
+    useUi.getState().notify(await copyBundleLink(bundle))
+  }
+
+  return (
+    <details className="card mt-2">
+      <summary className="min-h-9 font-medium">Share this collection</summary>
+      <div className="space-y-3 pt-2">
+        <label className="block">
+          <span className="text-sm text-muted">Introduction for the whole collection</span>
+          <textarea
+            className="field"
+            rows={2}
+            defaultValue={collection.intro ?? ''}
+            maxLength={5000}
+            onBlur={(event) =>
+              useLibrary.getState().save({ ...collection, intro: event.target.value.trim() })
+            }
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm text-muted">Suggested reading order</span>
+          <select
+            className="field"
+            value={perDay}
+            onChange={(event) => setPerDay(event.target.value)}
+          >
+            <option value="">No schedule</option>
+            <option value="1">One passage a day</option>
+            <option value="2">Two passages a day</option>
+            <option value="3">Three passages a day</option>
+          </select>
+        </label>
+        <Button disabled={empty} onClick={share}>
+          <Share2 aria-hidden="true" className="size-4" /> Copy share link
+        </Button>
+        <VisibilityControl item={collection} />
+      </div>
+    </details>
   )
 }

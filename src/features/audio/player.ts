@@ -3,9 +3,31 @@ import { create } from 'zustand'
 import { loadBook } from '../../bible/data'
 import { adjacentChapter, formatRef, type Ref } from '../../bible/reference'
 import { getSettings } from '../../state/settings'
+import { cancelSoundscapeFade, FADE_OUT_SECONDS, fadeSoundscapeIn } from './soundscape'
 
 export type SleepTimer =
   { type: 'off' } | { type: 'chapter' } | { type: 'time'; at: number; minutes: number }
+
+export const TIMERS = [
+  { value: 'off', label: 'Off' },
+  { value: 'chapter', label: 'End of chapter' },
+  { value: '5', label: '5 min' },
+  { value: '15', label: '15 min' },
+  { value: '30', label: '30 min' },
+] as const
+
+export type TimerChoice = (typeof TIMERS)[number]['value']
+
+export function toTimer(choice: TimerChoice): SleepTimer {
+  if (choice === 'off' || choice === 'chapter') return { type: choice }
+  const minutes = Number(choice)
+  return { type: 'time', at: Date.now() + minutes * 60_000, minutes }
+}
+
+export function timerChoice(sleep: SleepTimer): TimerChoice {
+  if (sleep.type !== 'time') return sleep.type
+  return sleep.at > Date.now() ? (String(sleep.minutes) as TimerChoice) : 'off'
+}
 
 type VerseRef = Ref & { verse: number }
 
@@ -27,8 +49,6 @@ interface Player {
 
 export const speechAvailable = () => 'speechSynthesis' in window
 
-const FADE_MS = 20_000
-
 /** Raised on every new utterance so that callbacks from cancelled ones are ignored. */
 let generation = 0
 
@@ -48,7 +68,7 @@ async function speak(ref: VerseRef) {
   const current = ++generation
   speechSynthesis.cancel()
   usePlayer.setState({ ref, playing: true, message: '' })
-  const { translation, speechRate, voice } = getSettings()
+  const { translation, speechRate, voice, narrationVolume } = getSettings()
 
   try {
     const book = await loadBook(translation, ref.book)
@@ -62,8 +82,11 @@ async function speak(ref: VerseRef) {
     utterance.lang = utterance.voice?.lang ?? 'en'
 
     const { sleep } = usePlayer.getState()
-    if (sleep.type === 'time')
-      utterance.volume = Math.max(0.1, Math.min(1, (sleep.at - Date.now()) / FADE_MS))
+    const fade =
+      sleep.type === 'time'
+        ? Math.max(0.1, Math.min(1, (sleep.at - Date.now()) / (FADE_OUT_SECONDS * 1000)))
+        : 1
+    utterance.volume = narrationVolume * fade
 
     utterance.onend = () => current === generation && void advance(ref)
     utterance.onerror = (event) => {
@@ -76,13 +99,19 @@ async function speak(ref: VerseRef) {
   }
 }
 
+/** The listening timer has run out: narration and background sound end together. */
+function finish() {
+  usePlayer.getState().stop()
+  fadeSoundscapeIn(FADE_OUT_SECONDS)
+}
+
 async function advance(ref: VerseRef) {
   const current = generation
-  const { sleep, stop } = usePlayer.getState()
-  if (sleep.type === 'time' && Date.now() >= sleep.at) return stop()
+  const { sleep } = usePlayer.getState()
+  if (sleep.type === 'time' && Date.now() >= sleep.at) return finish()
   const next = await verseAt(ref, 1)
   if (current !== generation) return
-  if (!next || (sleep.type === 'chapter' && next.chapter !== ref.chapter)) return stop()
+  if (!next || (sleep.type === 'chapter' && next.chapter !== ref.chapter)) return finish()
   void speak(next)
 }
 
@@ -95,6 +124,7 @@ export const usePlayer = create<Player>()((set, get) => ({
   play: (ref) => {
     if (!speechAvailable()) return set({ ref, message: 'Narration is not supported here.' })
     set({ follow: true })
+    get().setSleep(get().sleep)
     void speak(ref)
   },
   // Cancelling and restarting the verse is reliable; speechSynthesis.pause() is not on Android.
@@ -110,12 +140,18 @@ export const usePlayer = create<Player>()((set, get) => ({
   stop: () => {
     generation++
     if (speechAvailable()) speechSynthesis.cancel()
+    cancelSoundscapeFade()
     set({ ref: null, playing: false, sleep: { type: 'off' }, message: '' })
   },
   skip: (step) => {
     const { ref } = get()
     if (ref) void verseAt(ref, step).then((next) => next && speak(next))
   },
-  setSleep: (sleep) => set({ sleep }),
+  setSleep: (sleep) => {
+    const left = sleep.type === 'time' ? sleep.at - Date.now() : 0
+    set({ sleep: sleep.type === 'time' && left <= 0 ? { type: 'off' } : sleep })
+    if (left > 0) fadeSoundscapeIn(left / 1000)
+    else cancelSoundscapeFade()
+  },
   setFollow: (follow) => set({ follow }),
 }))

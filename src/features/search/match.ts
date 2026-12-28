@@ -25,3 +25,11 @@ export function score(text: string, { phrase, words }: Query): number {
   if (haystack.includes(` ${phrase}`)) return 2
   return words.every((word) => haystack.includes(` ${word}`)) ? 1 : 0
 }
+
+/** Matches a word and its ordinary English endings: love, loves, loved, loving, loveth. */
+export function wordPattern(word: string): RegExp | undefined {
+  const clean = normalise(word).split(' ')[0]?.replace(/'s?$/, '')
+  if (!clean || clean.length < 2) return undefined
+  const stem = clean.length > 3 ? clean.replace(/(ing|eth|est|ed|es|s|e)$/, '') : clean
+  return new RegExp(`(?<![\\p{L}])${stem}(?:e|es|s|d|ed|ing|eth|est|th|st)?(?![\\p{L}])`, 'giu')
+}

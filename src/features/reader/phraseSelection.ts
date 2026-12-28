@@ -26,7 +26,8 @@ function readSelection(): Selection | undefined {
   before.setEnd(range.startContainer, range.startOffset)
   const start = before.toString().length
   const end = start + range.toString().length
-  return { ...span, phrase: { translation: first.dataset.translation!, start, end } }
+  const phrase = { translation: first.dataset.translation!, start, end }
+  return { ...span, phrase, words: range.toString().trim() }
 }
 
 /** Dragging across the text selects exactly those words for highlighting or copying. */

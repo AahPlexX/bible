@@ -3,14 +3,16 @@
  * Run with `pnpm build:data`. Downloads are cached in .cache/.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { feature } from 'topojson-client'
 import { BOOKS } from '../src/bible/books'
 import type { BookText, BookWords, LexiconEntry, Place, Verse } from '../src/bible/types'
+import { buildEchoes } from './data/echoes'
+import { buildPeople } from './data/people'
+import { CACHE, download, fromOsis, OUT, write } from './data/shared'
+import { buildSpeakers } from './data/speakers'
 
-const CACHE = '.cache'
-const OUT = 'public/data'
 const require = createRequire(import.meta.url)
 
 const TRANSLATIONS = {
@@ -18,22 +20,6 @@ const TRANSLATIONS = {
   web: 'engwebp',
   kjv: 'eng-kjv2006',
   asv: 'eng-asv',
-}
-
-async function download(url: string, name: string): Promise<string> {
-  const path = `${CACHE}/${name}`
-  if (!existsSync(path)) {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`${url}: ${response.status}`)
-    writeFileSync(path, Buffer.from(await response.arrayBuffer()))
-  }
-  return path
-}
-
-function write(path: string, data: unknown) {
-  const file = `${OUT}/${path}`
-  mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true })
-  writeFileSync(file, JSON.stringify(data))
 }
 
 const strongsId = (raw: string) => raw[0] + Number(raw.slice(1).replace(/\D.*$/, ''))
@@ -215,19 +201,6 @@ async function buildLexicon(occurrences: Map<string, Set<string>>) {
 
 // ---------------------------------------------------------------- Cross-references
 
-const BY_OSIS = new Map(BOOKS.map((book) => [book.osis, book.id]))
-
-/** "John.3.16-John.3.18" → "JHN.3.16-18". Ranges that cross a chapter keep their start. */
-function fromOsis(range = ''): string | undefined {
-  const [start, end] = range.split('-')
-  const [book, chapter, verse] = start.split('.')
-  const id = BY_OSIS.get(book)
-  if (!id || !verse) return undefined
-  const [endBook, endChapter, endVerse] = end?.split('.') ?? []
-  const sameChapter = endBook === book && endChapter === chapter
-  return `${id}.${chapter}.${verse}${sameChapter ? `-${endVerse}` : ''}`
-}
-
 async function buildCrossReferences() {
   const zip = await download('https://a.openbible.info/data/cross-references.zip', 'xrefs.zip')
   execFileSync('unzip', ['-oq', zip, '-d', CACHE])
@@ -373,4 +346,8 @@ await buildCrossReferences()
 await buildPlaces()
 await buildDictionary()
 await buildMap()
+await buildPeople()
+await buildSpeakers()
+// Reads the translations and cross-references written above.
+buildEchoes()
 console.log('Data written to', OUT)

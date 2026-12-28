@@ -4,9 +4,13 @@ import { useTrail, useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/controls'
 import { Sheet } from '../../ui/Sheet'
+import { useTabs } from '../tabs/store'
+import { tabName, useGoToTab } from '../tabs/TabStrip'
 
 export function TrailDrawer() {
   const stops = useTrail((state) => state.stops)
+  const closed = useTabs((state) => state.closed)
+  const goTo = useGoToTab()
   const close = () => useUi.getState().openDialog(null)
   const newestFirst = [...stops].reverse()
 
@@ -36,6 +40,26 @@ export function TrailDrawer() {
             Clear trail
           </Button>
         </>
+      )}
+      {closed.length > 0 && (
+        <section className="mt-6">
+          <h3 className="mb-2 font-semibold">Recently closed tabs</h3>
+          <ul className="space-y-1">
+            {closed.map((tab) => (
+              <li key={tab.id}>
+                <Button
+                  className="w-full justify-start"
+                  onClick={() => {
+                    close()
+                    goTo(useTabs.getState().reopen(tab.id))
+                  }}
+                >
+                  Reopen {tabName(tab)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </Sheet>
   )

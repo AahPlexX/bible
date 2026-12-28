@@ -1,7 +1,7 @@
 node_modules
-dist
-.cache
-coverage
-playwright-report
-test-results
+/dist
+/.cache
+/coverage
+/playwright-report
+/test-results
 *.tsbuildinfo

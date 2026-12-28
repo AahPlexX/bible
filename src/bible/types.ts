@@ -35,3 +35,26 @@ export interface Place {
   lat: number
   refs: string[]
 }
+
+export interface Person {
+  name: string
+  /** Other names the text uses for this person. */
+  aka?: string[]
+  gender?: 'Male' | 'Female'
+  father?: string
+  mother?: string
+  partners?: string[]
+  children?: string[]
+  siblings?: string[]
+  /** Which detail file holds the biography and references. */
+  chunk: number
+}
+
+export interface PersonDetail {
+  bio: string
+  refs: string[]
+  events: { title: string; ref?: string }[]
+}
+
+/** A passage in the other Testament that this verse quotes, echoes or is quoted by. */
+export type Echo = [ref: string, kind: 'quote' | 'echo']

@@ -4,9 +4,17 @@ import { connect, disconnect } from './peer'
 const KEY = 'bible-pairing'
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
+const toCode = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join('')
+
 export function createCode(length = 16): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length))
-  return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join('')
+  return toCode(crypto.getRandomValues(new Uint8Array(length)))
+}
+
+/** A repeatable code that does not reveal the secret it was made from. */
+export async function deriveCode(secret: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
+  return toCode(new Uint8Array(digest).slice(0, 16))
 }
 
 export const normaliseCode = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, '')

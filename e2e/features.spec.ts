@@ -147,6 +147,7 @@ test('follows a plan', async ({ page }) => {
 
 test('memorizes a verse with progressive hiding', async ({ page }) => {
   await verse(page, 16).click()
+  await actions(page).getByRole('button', { name: 'More' }).click()
   await actions(page).getByRole('button', { name: 'Memorize' }).click()
   await open(page, 'memorize')
   await page.getByRole('button', { name: 'Practise' }).click()

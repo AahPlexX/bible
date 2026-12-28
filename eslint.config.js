@@ -4,8 +4,12 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import ts from 'typescript-eslint'
 
 export default defineConfig(
-  globalIgnores(['dist', 'public', '.cache', 'playwright-report', 'test-results']),
+  globalIgnores(['dist', 'public/data', '.cache', 'playwright-report', 'test-results']),
   js.configs.recommended,
+  {
+    files: ['public/*.js'],
+    languageOptions: { globals: { self: 'readonly', URL: 'readonly' } },
+  },
   ts.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],

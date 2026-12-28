@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FeatureCollection } from 'geojson'
-import type { BookText, BookWords, LexiconEntry, Place } from './types'
+import type { BookText, BookWords, Echo, LexiconEntry, Person, PersonDetail, Place } from './types'
 
 export const TRANSLATIONS = [
   { id: 'bsb', short: 'BSB', name: 'Berean Standard Bible' },
@@ -56,6 +56,21 @@ export const loadDictionary = (term: string) =>
   loadJson<Record<string, string>>(`dictionary/${term[0].toLowerCase()}.json`).then(
     (letter) => letter[term.toLowerCase()],
   )
+
+export const loadPeople = () => loadJson<Record<string, Person>>('people/index.json')
+
+export const loadPersonDetail = (id: string, chunk: number) =>
+  loadJson<Record<string, PersonDetail>>(`people/detail/${chunk}.json`).then((file) => file[id])
+
+/** Study files keyed by "chapter:verse". */
+const loadVerseMap = <T>(folder: string, book: string) =>
+  loadJson<Record<string, T>>(`${folder}/${book}.json`)
+
+export const loadPeopleInBook = (book: string) => loadVerseMap<string[]>('people/books', book)
+
+export const loadSpeakers = (book: string) => loadVerseMap<string[]>('speakers', book)
+
+export const loadEchoes = (book: string) => loadVerseMap<Echo[]>('echoes', book)
 
 export interface Geography {
   countries: FeatureCollection

@@ -4,6 +4,7 @@
  * The schemas also validate data arriving from files, links and peers.
  */
 import { z } from 'zod'
+import { HIGHLIGHT_COLORS, PRAYER_KINDS, RELATIONS } from './constants'
 
 const text = z.string().max(20_000)
 const shortText = z.string().max(200)
@@ -12,9 +13,32 @@ const count = z.number().int().nonnegative()
 
 const base = {
   id,
+  createdAt: count.optional(),
   updatedAt: count,
   deleted: z.boolean().optional(),
 }
+
+/** Who may see an item. Absent means private. */
+const visibility = z.union([
+  z.object({ to: z.literal('group'), groupId: id }),
+  z.object({ to: z.literal('link') }),
+])
+export type Visibility = z.infer<typeof visibility> | undefined
+
+const lessonBlock = z.object({
+  id,
+  type: z.enum(['heading', 'passage', 'point', 'question']),
+  text,
+  ref: shortText.optional(),
+})
+export type LessonBlock = z.infer<typeof lessonBlock>
+
+const diagramLine = z.object({
+  text,
+  indent: z.number().int().min(0).max(8),
+  relation: z.enum(RELATIONS).optional(),
+})
+export type DiagramLine = z.infer<typeof diagramLine>
 
 const span = {
   book: shortText,
@@ -22,9 +46,6 @@ const span = {
   from: count,
   to: count,
 }
-
-export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'purple'] as const
-export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number]
 
 export const recordSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -42,6 +63,7 @@ export const recordSchema = z.discriminatedUnion('kind', [
     kind: z.literal('note'),
     text,
     prompt: shortText.optional(),
+    visibility: visibility.optional(),
     /** Earlier timestamps of this note, used to detect edits made in parallel. */
     history: z.array(count).max(30),
   }),
@@ -51,8 +73,15 @@ export const recordSchema = z.discriminatedUnion('kind', [
     ref: shortText,
     collectionId: id.optional(),
     order: z.number(),
+    note: text.optional(),
   }),
-  z.object({ ...base, kind: z.literal('collection'), name: shortText }),
+  z.object({
+    ...base,
+    kind: z.literal('collection'),
+    name: shortText,
+    intro: text.optional(),
+    visibility: visibility.optional(),
+  }),
   z.object({
     ...base,
     kind: z.literal('plan'),
@@ -80,6 +109,8 @@ export const recordSchema = z.discriminatedUnion('kind', [
     secret: id,
     planId: id,
     startDate: shortText,
+    /** Read quietly: others do not see this member's checkmarks. */
+    quiet: z.boolean().optional(),
   }),
   z.object({
     ...base,
@@ -96,6 +127,76 @@ export const recordSchema = z.discriminatedUnion('kind', [
     groupId: id,
     author: shortText,
     day: count,
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('question'),
+    groupId: id,
+    ref: shortText,
+    author: shortText,
+    text,
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('answer'),
+    groupId: id,
+    questionId: id,
+    author: shortText,
+    viewpoint: shortText,
+    text,
+  }),
+  /** A copy of a private item that its owner chose to show one group. */
+  z.object({
+    ...base,
+    kind: z.literal('shared'),
+    groupId: id,
+    ref: shortText,
+    author: shortText,
+    text,
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('profile'),
+    name: shortText,
+    value: z.record(shortText, z.unknown()),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('lesson'),
+    title: shortText,
+    blocks: z.array(lessonBlock).max(500),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('diagram'),
+    ref: shortText,
+    translation: shortText,
+    lines: z.array(diagramLine).max(500),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('prayer'),
+    category: z.enum(PRAYER_KINDS),
+    text,
+    refs: z.array(shortText).max(50),
+    followUps: z.array(z.object({ at: count, text, milestone: z.boolean() })).max(200),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal('milestone'),
+    name: shortText,
+    month: z.number().int().min(1).max(12),
+    day: z.number().int().min(1).max(31),
+    ref: shortText,
+  }),
+  /** Marks a chapter the visitor has spent time in. */
+  z.object({ ...base, kind: z.literal('visit'), ref: shortText }),
+  z.object({
+    ...base,
+    kind: z.literal('customPlan'),
+    name: shortText,
+    description: text,
+    days: z.array(z.array(shortText).max(50)).max(1000),
   }),
 ])
 

@@ -1,21 +1,28 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Bookmark,
   Brain,
   Copy,
+  CopyPlus,
+  Ellipsis,
+  GitBranch,
+  HandHeart,
+  HelpCircle,
   Highlighter,
   Image,
   Languages,
   Link2,
+  Mic,
   Play,
+  Presentation,
   Printer,
   StickyNote,
   X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { encodeRef, formatRef, type Ref } from '../../bible/reference'
+import { encodeRef, formatRef, readerPath, type Ref } from '../../bible/reference'
 import { useLibrary, useRecords } from '../../state/library'
-import { HIGHLIGHT_COLORS, type HighlightColor } from '../../state/records'
+import { HIGHLIGHT_COLORS, type HighlightColor } from '../../state/constants'
 import { useSettings } from '../../state/settings'
 import { useUi } from '../../state/ui'
 import { Button, IconButton } from '../../ui/Button'
@@ -24,6 +31,7 @@ import { cx } from '../../ui/cx'
 import { toggleBookmark } from '../annotate/bookmarks'
 import { usePlayer } from '../audio/player'
 import { newCard } from '../memorize/schedule'
+import { useTabs } from '../tabs/store'
 import { HIGHLIGHT_CLASS } from './VerseText'
 
 export function SelectionBar() {
@@ -32,10 +40,12 @@ export function SelectionBar() {
   const { translation } = useSettings()
   const highlights = useRecords('highlight')
   const navigate = useNavigate()
+  const [more, setMore] = useState(false)
   if (!selection) return null
 
   const { book, chapter, from, to, phrase } = selection
   const ref: Ref = { book, chapter, verse: from, end: to > from ? to : undefined }
+  const first: Ref = { book, chapter, verse: from }
   const overlapping = highlights.filter(
     (item) => item.book === book && item.chapter === chapter && item.from <= to && item.to >= from,
   )
@@ -48,18 +58,26 @@ export function SelectionBar() {
     select(null)
   }
 
+  /** Runs an action that finishes with the selection. */
+  const done = (run: () => void) => () => {
+    run()
+    select(null)
+  }
+  const page = (path: string) => () => navigate(`${path}?ref=${encodeRef(ref)}`)
+
   const action = (label: string, icon: ReactNode, run: () => void) => (
     <Button variant="ghost" className="flex-col gap-0.5 px-1 py-1 text-xs" onClick={run}>
       {icon}
       {label}
     </Button>
   )
+  const size = 'size-5'
 
   return (
     <div
       role="region"
       aria-label="Actions for the selected passage"
-      className="no-print fixed right-[calc(var(--panel-width,0rem)+0.5rem)] bottom-[calc(var(--nav-height)+0.5rem)] left-2 z-30 mx-auto max-w-2xl rounded-2xl border border-line bg-surface p-2 shadow-2xl"
+      className="no-print fixed right-[calc(var(--panel-width,0rem)+0.5rem)] bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] left-2 z-30 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2 pl-2">
         <p className="text-sm font-semibold" aria-live="polite">
@@ -79,10 +97,9 @@ export function SelectionBar() {
             {overlapping.length > 0 && (
               <Button
                 className="mt-2 w-full"
-                onClick={() => {
-                  useLibrary.getState().remove(...overlapping.map((item) => item.id))
-                  select(null)
-                }}
+                onClick={done(() =>
+                  useLibrary.getState().remove(...overlapping.map((item) => item.id)),
+                )}
               >
                 Remove highlight
               </Button>
@@ -93,37 +110,72 @@ export function SelectionBar() {
           </IconButton>
         </div>
       </div>
-      <div className="grid grid-cols-5 gap-1 sm:flex sm:justify-center">
-        {action('Note', <StickyNote aria-hidden="true" className="size-5" />, () =>
+      <div className="grid grid-cols-6 gap-1 max-[360px]:grid-cols-3">
+        {action('Note', <StickyNote aria-hidden="true" className={size} />, () =>
           openPanel({ type: 'note', ref }),
         )}
-        {action('Bookmark', <Bookmark aria-hidden="true" className="size-5" />, () => {
-          notify(toggleBookmark({ book, chapter, verse: from }))
-          select(null)
-        })}
-        {action('Listen', <Play aria-hidden="true" className="size-5" />, () => {
-          usePlayer.getState().play({ book, chapter, verse: from })
-          select(null)
-        })}
-        {action('Words', <Languages aria-hidden="true" className="size-5" />, () =>
-          openPanel({ type: 'words', ref: { book, chapter, verse: from } }),
+        {action(
+          'Bookmark',
+          <Bookmark aria-hidden="true" className={size} />,
+          done(() => notify(toggleBookmark(first))),
         )}
-        {action('References', <Link2 aria-hidden="true" className="size-5" />, () =>
-          openPanel({ type: 'references', ref: { book, chapter, verse: from } }),
+        {action(
+          'Listen',
+          <Play aria-hidden="true" className={size} />,
+          done(() => usePlayer.getState().play({ book, chapter, verse: from })),
         )}
-        {action('Copy', <Copy aria-hidden="true" className="size-5" />, () => openDialog('copy'))}
-        {action('Image', <Image aria-hidden="true" className="size-5" />, () =>
-          navigate(`/card?ref=${encodeRef(ref)}`),
+        {action('Words', <Languages aria-hidden="true" className={size} />, () =>
+          openPanel({ type: 'words', ref: first }),
         )}
-        {action('Memorize', <Brain aria-hidden="true" className="size-5" />, () => {
-          useLibrary.getState().save(newCard(encodeRef(ref), translation))
-          notify('Added to your memory verses')
-          select(null)
-        })}
-        {action('Print', <Printer aria-hidden="true" className="size-5" />, () =>
-          navigate(`/print?ref=${encodeRef(ref)}`),
-        )}
+        {action('Copy', <Copy aria-hidden="true" className={size} />, () => openDialog('copy'))}
+        <Button
+          variant="ghost"
+          className="flex-col gap-0.5 px-1 py-1 text-xs"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          <Ellipsis aria-hidden="true" className={size} />
+          More
+        </Button>
       </div>
+      {more && (
+        <div className="mt-1 grid grid-cols-4 gap-1 border-t border-line pt-1 max-[360px]:grid-cols-3 sm:grid-cols-6">
+          {action('References', <Link2 aria-hidden="true" className={size} />, () =>
+            openPanel({ type: 'references', ref: first }),
+          )}
+          {action('Image', <Image aria-hidden="true" className={size} />, page('/card'))}
+          {action(
+            'Memorize',
+            <Brain aria-hidden="true" className={size} />,
+            done(() => {
+              useLibrary.getState().save(newCard(encodeRef(ref), translation))
+              notify('Added to your memory verses')
+            }),
+          )}
+          {action('Dictate', <Mic aria-hidden="true" className={size} />, () =>
+            openPanel({ type: 'note', ref, dictate: true }),
+          )}
+          {action('Pray', <HandHeart aria-hidden="true" className={size} />, page('/prayer'))}
+          {action('Ask group', <HelpCircle aria-hidden="true" className={size} />, () =>
+            openPanel({ type: 'ask', ref: first }),
+          )}
+          {action('Diagram', <GitBranch aria-hidden="true" className={size} />, page('/diagram'))}
+          {action(
+            'Present',
+            <Presentation aria-hidden="true" className={size} />,
+            page('/present'),
+          )}
+          {action('Print', <Printer aria-hidden="true" className={size} />, page('/print'))}
+          {action(
+            'New tab',
+            <CopyPlus aria-hidden="true" className={size} />,
+            done(() => {
+              useTabs.getState().open(first)
+              navigate(readerPath(first))
+            }),
+          )}
+        </div>
+      )}
     </div>
   )
 }

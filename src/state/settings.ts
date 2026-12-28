@@ -19,6 +19,24 @@ export interface Settings {
   speechRate: number
   voice: string
   displayName: string
+  speakers: boolean
+  structure: boolean
+  units: 'metric' | 'us' | 'imperial'
+  stillness: 'off' | 'breath' | 'moments'
+  /** Offer to show what was noted on a passage long ago. */
+  resurface: boolean
+  /** Whether new groups see this reader's checkmarks. Private unless chosen. */
+  shareProgress: boolean
+  narrationVolume: number
+  soundscape: 'off' | 'rain' | 'stream' | 'wind' | 'chords'
+  soundVolume: number
+  paceSpeed: number
+  paceDim: number
+  /** Names of people taking turns in read-together sessions. */
+  readers: string[]
+  reminderDays: number[]
+  reminderTime: string
+  reminderPausedUntil: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +56,21 @@ export const DEFAULT_SETTINGS: Settings = {
   speechRate: 1,
   voice: '',
   displayName: '',
+  speakers: false,
+  structure: false,
+  units: 'metric',
+  stillness: 'off',
+  resurface: true,
+  shareProgress: false,
+  narrationVolume: 1,
+  soundscape: 'off',
+  soundVolume: 0.4,
+  paceSpeed: 20,
+  paceDim: 0.55,
+  readers: ['Reader 1', 'Reader 2'],
+  reminderDays: [],
+  reminderTime: '07:00',
+  reminderPausedUntil: '',
 }
 
 const ID = 'settings'

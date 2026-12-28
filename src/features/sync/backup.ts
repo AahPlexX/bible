@@ -2,11 +2,14 @@ import { useLibrary } from '../../state/library'
 import { parseRecords, type LibraryRecord, type Records } from '../../state/records'
 import type { Channel } from './channel'
 
-export function downloadRecords(records: LibraryRecord[], fileName: string) {
-  const blob = new Blob([JSON.stringify({ app: 'bible', records })], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
+export function downloadFile(content: BlobPart, fileName: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
   Object.assign(document.createElement('a'), { href: url, download: fileName }).click()
   URL.revokeObjectURL(url)
+}
+
+export function downloadRecords(records: LibraryRecord[], fileName: string) {
+  downloadFile(JSON.stringify({ app: 'bible', records }), fileName, 'application/json')
 }
 
 export function readBackup(source: string): LibraryRecord[] {

@@ -1,18 +1,33 @@
-import { useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { loadDictionary, useResource, type TranslationId } from '../../bible/data'
-import type { Place, Verse } from '../../bible/types'
+import type { Person, Place, Verse } from '../../bible/types'
 import { glossaryEntry, GLOSSARY_TERMS } from '../../content/glossary'
 import type { RecordOf } from '../../state/records'
+import { useUi } from '../../state/ui'
 import { Peek } from '../../ui/controls'
 import { cx } from '../../ui/cx'
+import { MeasurePeek } from '../measures/MeasurePeek'
+import { findMeasures, type FoundMeasure } from '../measures/measures'
+import { wordPattern } from '../search/match'
 import { findTerms, segmentText, type Mark } from './segments'
+
+export interface NamedPerson {
+  id: string
+  person: Person
+}
 
 type MarkData =
   | { type: 'highlight'; color: RecordOf<'highlight'>['color'] }
+  | { type: 'person'; id: string }
   | { type: 'place'; place: Place }
+  | { type: 'measure'; found: FoundMeasure }
   | { type: 'term'; term: string }
   | { type: 'word' }
+  | { type: 'spotlight' }
+  | { type: 'phrase' }
+  | { type: 'quotation' }
+  | { type: 'pointer' }
 
 export const HIGHLIGHT_CLASS = {
   yellow: 'bg-hl-yellow',
@@ -23,39 +38,51 @@ export const HIGHLIGHT_CLASS = {
 }
 
 const INLINE_BUTTON = 'print:hidden align-super font-sans text-[0.6em] font-bold text-accent px-0.5'
+const DOTTED = 'underline decoration-dotted decoration-accent underline-offset-4'
+
+/** Names are frequent, so their underline is quieter. */
+const NAMED = 'underline decoration-dotted decoration-muted/60 underline-offset-4'
+
+const stop = (event: MouseEvent) => event.stopPropagation()
 
 interface Props {
   verse: Verse
   translation: TranslationId
   highlights: RecordOf<'highlight'>[]
   places: Place[]
+  people: NamedPerson[]
   /** Selected verses expose each word for original-language study. */
   wordsSelectable: boolean
   markers: boolean
+  /** Word to light up wherever it repeats. */
+  spotlight: string
+  /** Phrases to underline, such as refrains. */
+  phrases: string[]
+  /** The words quoted from an earlier writing. */
+  quoted?: [start: number, end: number]
+  /** Words a live host is pointing at. */
+  pointer?: string
   onWord: (word: string) => void
 }
 
-export function VerseText({
-  verse,
-  translation,
-  highlights,
-  places,
-  wordsSelectable,
-  markers,
-  onWord,
-}: Props) {
+function findMarks(props: Props): Mark<MarkData>[] {
+  const { verse, translation, highlights, places, people, markers, spotlight, phrases } = props
   const text = verse.t
   const marks: Mark<MarkData>[] = []
+  const add = (start: number, end: number, data: MarkData) => marks.push({ start, end, data })
 
   for (const highlight of highlights) {
     const phrase = highlight.phrase?.translation === translation ? highlight.phrase : undefined
-    marks.push({
-      start: phrase?.start ?? 0,
-      end: phrase?.end ?? text.length,
-      data: { type: 'highlight', color: highlight.color },
+    add(phrase?.start ?? 0, phrase?.end ?? text.length, {
+      type: 'highlight',
+      color: highlight.color,
     })
   }
   if (markers) {
+    for (const { id, person } of people)
+      for (const { start, end, term } of findTerms(text, [person.name, ...(person.aka ?? [])]))
+        // Names are capitalised, which keeps the word "on" from matching a man called On.
+        if (term[0] === term[0].toUpperCase()) add(start, end, { type: 'person', id })
     for (const { start, end, term } of findTerms(
       text,
       places.flatMap((place) => place.names),
@@ -63,30 +90,44 @@ export function VerseText({
       const place = places.find((candidate) =>
         candidate.names.some((name) => name.toLowerCase() === term.toLowerCase()),
       )!
-      marks.push({ start, end, data: { type: 'place', place } })
+      add(start, end, { type: 'place', place })
     }
+    for (const found of findMeasures(text)) add(found.start, found.end, { type: 'measure', found })
     for (const { start, end, term } of findTerms(text, GLOSSARY_TERMS))
-      marks.push({ start, end, data: { type: 'term', term } })
+      add(start, end, { type: 'term', term })
   }
-  if (wordsSelectable) {
+  if (props.wordsSelectable)
     for (const match of text.matchAll(/[\p{L}’']+/gu))
-      marks.push({ start: match.index, end: match.index + match[0].length, data: { type: 'word' } })
-  }
+      add(match.index, match.index + match[0].length, { type: 'word' })
 
-  const notes = markers ? (verse.n ?? []) : []
+  const pattern = spotlight ? wordPattern(spotlight) : undefined
+  if (pattern)
+    for (const match of text.matchAll(pattern))
+      add(match.index, match.index + match[0].length, { type: 'spotlight' })
+  for (const { start, end } of findTerms(text, phrases)) add(start, end, { type: 'phrase' })
+  if (markers && props.quoted) add(...props.quoted, { type: 'quotation' })
+  const at = props.pointer ? text.indexOf(props.pointer) : -1
+  if (at >= 0) add(at, at + props.pointer!.length, { type: 'pointer' })
+
+  return marks
+}
+
+export function VerseText(props: Props) {
+  const { verse, onWord } = props
+  const notes = props.markers ? (verse.n ?? []) : []
   const segments = segmentText(
-    text,
-    marks,
+    verse.t,
+    findMarks(props),
     notes.map(([offset]) => offset),
   )
 
   return (
     <>
       {segments.map((segment) => {
+        const find = <T extends MarkData['type']>(type: T) =>
+          segment.marks.find((mark): mark is Extract<MarkData, { type: T }> => mark.type === type)
         const highlight = segment.marks.findLast((mark) => mark.type === 'highlight')
-        const place = segment.marks.find((mark) => mark.type === 'place')
-        const term = segment.marks.find((mark) => mark.type === 'term')
-        const word = segment.marks.some((mark) => mark.type === 'word')
+        const word = find('word')
         const openWord = word ? () => onWord(segment.text) : undefined
 
         return (
@@ -95,17 +136,16 @@ export function VerseText({
               className={cx(
                 highlight && HIGHLIGHT_CLASS[highlight.color],
                 word && 'cursor-pointer rounded hover:bg-sunken',
+                find('pointer') && 'rounded bg-hl-yellow',
+                find('spotlight') && 'rounded bg-accent/25 font-semibold',
+                find('phrase') && 'underline decoration-muted decoration-wavy underline-offset-4',
+                find('quotation') &&
+                  'underline decoration-accent/60 decoration-1 underline-offset-4',
               )}
               // The word list in the selection bar is the keyboard route to the same panel.
               onClick={openWord && ((event) => (event.stopPropagation(), openWord()))}
             >
-              {place && !word ? (
-                <PlacePeek place={place.place} label={segment.text} />
-              ) : term && !word ? (
-                <TermPeek term={term.term} label={segment.text} />
-              ) : (
-                segment.text
-              )}
+              {word ? segment.text : <Annotated text={segment.text} find={find} />}
             </span>
             {notes
               .filter(([offset]) => offset === segment.end)
@@ -134,9 +174,36 @@ export function VerseText({
   )
 }
 
-const stop = (event: MouseEvent) => event.stopPropagation()
-
-const DOTTED = 'underline decoration-dotted decoration-accent underline-offset-4'
+/** Wraps a stretch of text in the single most specific explanation available for it. */
+function Annotated({
+  text,
+  find,
+}: {
+  text: string
+  find: <T extends MarkData['type']>(type: T) => Extract<MarkData, { type: T }> | undefined
+}): ReactNode {
+  const person = find('person')
+  if (person)
+    return (
+      <button
+        type="button"
+        className={cx('inline', NAMED)}
+        onClick={(event) => {
+          stop(event)
+          useUi.getState().openPanel({ type: 'person', id: person.id })
+        }}
+      >
+        {text}
+      </button>
+    )
+  const place = find('place')
+  if (place) return <PlacePeek place={place.place} label={text} />
+  const measure = find('measure')
+  if (measure) return <MeasurePeek found={measure.found} label={text} />
+  const term = find('term')
+  if (term) return <TermPeek term={term.term} label={text} />
+  return text
+}
 
 function PlacePeek({ place, label }: { place: Place; label: string }) {
   return (

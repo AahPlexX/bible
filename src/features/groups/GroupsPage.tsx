@@ -2,26 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { findPlan, PLANS } from '../../content/plans'
 import { newId, useLibrary, useRecords } from '../../state/library'
-import { updateSettings, useSettings } from '../../state/settings'
+import { getSettings } from '../../state/settings'
 import { Button } from '../../ui/Button'
 import { Empty } from '../../ui/controls'
-import { createCode } from '../sync/pairing'
 import { toIsoDate } from '../plans/schedule'
-
-export function DisplayNameField() {
-  const { displayName } = useSettings()
-  return (
-    <label className="block">
-      <span className="text-sm font-medium text-muted">Your name in groups</span>
-      <input
-        className="field"
-        value={displayName}
-        maxLength={60}
-        onChange={(event) => updateSettings({ displayName: event.target.value })}
-      />
-    </label>
-  )
-}
+import { createCode } from '../sync/pairing'
+import { DisplayNameField } from './DisplayNameField'
 
 export function GroupsPage() {
   const groups = useRecords('group')
@@ -37,6 +23,7 @@ export function GroupsPage() {
       secret: createCode(),
       planId,
       startDate: toIsoDate(new Date()),
+      quiet: !getSettings().shareProgress,
     })
     navigate(`/groups/${id}`)
   }
@@ -45,8 +32,8 @@ export function GroupsPage() {
     <div className="page space-y-5">
       <h1 className="page-title">Reading groups</h1>
       <p className="text-sm text-muted">
-        Read a plan together and talk about each day. Comments go directly between members. Your
-        private notes are never shared.
+        Read a plan together and talk about each day. Posts go directly between members. Your
+        private notes are never shared unless you choose to share one.
       </p>
       {groups.length === 0 && (
         <Empty>Start a group, or open an invite link a friend sends you.</Empty>

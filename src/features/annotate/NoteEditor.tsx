@@ -3,9 +3,19 @@ import { formatRef, type Ref } from '../../bible/reference'
 import { useLibrary } from '../../state/library'
 import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
+import { appendSpoken, Dictation } from '../../ui/Dictation'
+import { VisibilityControl } from '../privacy/VisibilityControl'
 import { Excerpt } from '../study/Excerpt'
 
-export function NoteEditor({ passage, noteId }: { passage: Ref; noteId?: string }) {
+export function NoteEditor({
+  passage,
+  noteId,
+  dictate,
+}: {
+  passage: Ref
+  noteId?: string
+  dictate?: boolean
+}) {
   const existing = useLibrary((state) => (noteId ? state.records[noteId] : undefined))
   const note = existing?.kind === 'note' ? existing : undefined
   const [text, setText] = useState(note?.text ?? '')
@@ -25,6 +35,7 @@ export function NoteEditor({ passage, noteId }: { passage: Ref; noteId?: string 
       from: note?.from ?? passage.verse!,
       to: note?.to ?? passage.end ?? passage.verse!,
       prompt: note?.prompt,
+      visibility: note?.visibility,
       text: text.trim(),
       history: [],
     })
@@ -49,6 +60,10 @@ export function NoteEditor({ passage, noteId }: { passage: Ref; noteId?: string 
           placeholder="Reflections, questions, insights…"
         />
       </label>
+      <Dictation
+        autoStart={dictate}
+        onText={(spoken) => setText((current) => appendSpoken(current, spoken))}
+      />
       <div className="flex gap-2">
         <Button type="submit" variant="solid" className="flex-1" disabled={!text.trim()}>
           Save note
@@ -65,6 +80,7 @@ export function NoteEditor({ passage, noteId }: { passage: Ref; noteId?: string 
           </Button>
         )}
       </div>
+      {note && <VisibilityControl item={note} />}
     </form>
   )
 }
