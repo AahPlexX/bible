@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { formatRef, type Ref } from '../../bible/reference'
-import { useLibrary } from '../../state/library'
+import { useRef } from 'react'
+import { encodeRef, formatRef, type Ref } from '../../bible/reference'
+import { removeWithUndo, useLibrary } from '../../state/library'
 import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { appendSpoken, Dictation } from '../../ui/Dictation'
+import { useDraft } from '../../ui/useDraft'
 import { VisibilityControl } from '../privacy/VisibilityControl'
 import { Excerpt } from '../study/Excerpt'
 
@@ -18,7 +19,13 @@ export function NoteEditor({
 }) {
   const existing = useLibrary((state) => (noteId ? state.records[noteId] : undefined))
   const note = existing?.kind === 'note' ? existing : undefined
-  const [text, setText] = useState(note?.text ?? '')
+  const [text, setDraft, clearDraft] = useDraft(noteId ?? encodeRef(passage), note?.text ?? '')
+  // Dictated phrases can arrive before a re-render, so each one appends to the latest text.
+  const latest = useRef(text)
+  const setText = (next: string) => {
+    latest.current = next
+    setDraft(next)
+  }
   const { openPanel, notify, select } = useUi.getState()
 
   const close = () => {
@@ -39,6 +46,7 @@ export function NoteEditor({
       text: text.trim(),
       history: [],
     })
+    clearDraft()
     notify('Note saved')
     close()
   }
@@ -62,7 +70,7 @@ export function NoteEditor({
       </label>
       <Dictation
         autoStart={dictate}
-        onText={(spoken) => setText((current) => appendSpoken(current, spoken))}
+        onText={(spoken) => setText(appendSpoken(latest.current, spoken))}
       />
       <div className="flex gap-2">
         <Button type="submit" variant="solid" className="flex-1" disabled={!text.trim()}>
@@ -71,8 +79,8 @@ export function NoteEditor({
         {note && (
           <Button
             onClick={() => {
-              useLibrary.getState().remove(note.id)
-              notify('Note deleted')
+              removeWithUndo('Note deleted', note.id)
+              clearDraft()
               close()
             }}
           >

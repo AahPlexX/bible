@@ -88,7 +88,7 @@ export function PaceGuide() {
             max={0.85}
             step={0.05}
             format={(value) => `${Math.round(value * 100)}%`}
-            onChange={(value) => updateSettings({ paceDim: value })}
+            onCommit={(value) => updateSettings({ paceDim: value })}
           />
           <Range
             label="Scroll speed"
@@ -96,7 +96,7 @@ export function PaceGuide() {
             min={5}
             max={120}
             step={5}
-            onChange={(value) => updateSettings({ paceSpeed: value })}
+            onCommit={(value) => updateSettings({ paceSpeed: value })}
           />
         </Peek>
         <IconButton label="Turn off reading guide" onClick={() => useUi.getState().setPace(false)}>

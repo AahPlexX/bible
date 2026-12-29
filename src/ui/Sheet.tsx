@@ -17,8 +17,9 @@ let lastOpener: HTMLElement | null = null
 /** The control to hand focus back to. A sheet opened from a sheet keeps the original. */
 function findOpener() {
   const active = document.activeElement
-  if (active instanceof HTMLElement && active !== document.body && !active.closest('[role=dialog]'))
-    lastOpener = active
+  // A tap on plain text leaves focus on the body, so there is no control to return to.
+  if (active instanceof HTMLElement && !active.closest('[role=dialog]'))
+    lastOpener = active === document.body ? null : active
   return lastOpener
 }
 
@@ -42,7 +43,14 @@ export function Sheet({ title, onClose, children, placement = 'center', modal = 
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             // Leave focus alone if the visitor has already put it somewhere else.
-            if (document.activeElement === document.body) opener?.focus({ preventScroll: true })
+            if (document.activeElement === document.body)
+              (opener?.isConnected ? opener : document.getElementById('main'))?.focus({
+                preventScroll: true,
+              })
+          }}
+          // Non-modal sheets stay open for taps on the text behind them; Escape and Close still dismiss.
+          onInteractOutside={(event) => {
+            if (!modal) event.preventDefault()
           }}
           className={cx(
             'fixed z-50 flex flex-col border border-line bg-surface shadow-2xl',

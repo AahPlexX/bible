@@ -9,9 +9,11 @@ import { Excerpt } from './Excerpt'
 
 /** Steps through the passages linked to one verse without leaving the page. */
 export function References({ verse }: { verse: Ref }) {
-  const { data, error } = useResource(`xrefs:${verse.book}`, () => loadCrossReferences(verse.book))
+  const { data, error, retry } = useResource(`xrefs:${verse.book}`, () =>
+    loadCrossReferences(verse.book),
+  )
   const [index, setIndex] = useState(0)
-  if (!data) return <Status error={error} />
+  if (!data) return <Status error={error} retry={retry} />
 
   const links = (data[`${verse.chapter}:${verse.verse}`] ?? []).flatMap(
     (link) => decodeRef(link) ?? [],

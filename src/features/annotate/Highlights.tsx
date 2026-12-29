@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { formatRef, readerPath, refOrder, type Ref } from '../../bible/reference'
-import { useLibrary, useRecords } from '../../state/library'
+import { removeWithUndo, useLibrary, useRecords } from '../../state/library'
 import { HIGHLIGHT_COLORS, type HighlightColor } from '../../state/constants'
 import { type RecordOf } from '../../state/records'
 import { IconButton } from '../../ui/Button'
@@ -74,8 +74,8 @@ export function Highlights() {
                 {formatRef(recordRef(item))}
               </Link>
               <IconButton
-                label="Remove highlight"
-                onClick={() => useLibrary.getState().remove(item.id)}
+                label={`Remove highlight on ${formatRef(recordRef(item))}`}
+                onClick={() => removeWithUndo('Highlight removed', item.id)}
               >
                 <Trash2 aria-hidden="true" className="size-4" />
               </IconButton>

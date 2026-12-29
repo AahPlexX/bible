@@ -1,5 +1,5 @@
 /** Which records a connection may carry. This is the privacy boundary for sharing. */
-import type { LibraryRecord, Records } from '../../state/records'
+import type { LibraryRecord, RecordOf, Records } from '../../state/records'
 
 export interface Channel {
   /** Records this side is willing to send. */
@@ -14,7 +14,9 @@ export const ownDevices: Channel = {
   incoming: () => true,
 }
 
-const belongsTo = (record: LibraryRecord, groupId: string) =>
+type GroupRecord = RecordOf<'comment' | 'groupProgress' | 'question' | 'answer' | 'shared'>
+
+const belongsTo = (record: LibraryRecord, groupId: string): record is GroupRecord =>
   (record.kind === 'comment' ||
     record.kind === 'groupProgress' ||
     record.kind === 'question' ||
@@ -24,8 +26,9 @@ const belongsTo = (record: LibraryRecord, groupId: string) =>
 
 /**
  * Group members exchange only that group's posts, progress and explicitly shared
- * items. A peer can never overwrite a private record by reusing its id.
- * `withheld` lets a member keep some records back, such as checkmarks.
+ * items. A peer can never overwrite a private record by reusing its id, and can only
+ * change a group record whose author it also is. `withheld` lets a member keep some
+ * records back, such as checkmarks.
  */
 export function groupChannel(
   groupId: string,
@@ -33,7 +36,10 @@ export function groupChannel(
 ): Channel {
   return {
     outgoing: (record) => belongsTo(record, groupId) && !withheld(record),
-    incoming: (record, local) =>
-      belongsTo(record, groupId) && (!local[record.id] || belongsTo(local[record.id], groupId)),
+    incoming: (record, local) => {
+      if (!belongsTo(record, groupId)) return false
+      const mine = Object.hasOwn(local, record.id) ? local[record.id] : undefined
+      return !mine || (belongsTo(mine, groupId) && mine.author === record.author)
+    },
   }
 }

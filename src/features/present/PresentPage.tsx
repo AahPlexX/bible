@@ -7,8 +7,7 @@ import { decodeRef, encodeRef, formatRef, parseReference } from '../../bible/ref
 import { useLibrary } from '../../state/library'
 import { useSettings } from '../../state/settings'
 import { IconButton, Button } from '../../ui/Button'
-import { Peek } from '../../ui/controls'
-import { Status } from '../../ui/controls'
+import { Empty, Peek, Status } from '../../ui/controls'
 import { buildSlides, queueFromLesson, type QueueItem } from './slides'
 
 /** Pairings chosen for legibility in bright and darkened rooms. */
@@ -22,8 +21,12 @@ type Room = keyof typeof ROOMS
 function useInitialQueue(): QueueItem[] {
   const [params] = useSearchParams()
   return useState<QueueItem[]>(() => {
-    const lesson = useLibrary.getState().records[params.get('lesson') ?? '']
-    if (lesson?.kind === 'lesson') return queueFromLesson(lesson)
+    const lessonId = params.get('lesson')
+    // A lesson link that no longer resolves presents nothing, not an unrelated default passage.
+    if (lessonId !== null) {
+      const lesson = useLibrary.getState().records[lessonId]
+      return lesson?.kind === 'lesson' ? queueFromLesson(lesson) : []
+    }
     const ref = decodeRef(params.get('ref') ?? '')
     return [{ ref: ref ? encodeRef(ref) : 'JHN.3.16' }]
   })[0]
@@ -31,6 +34,11 @@ function useInitialQueue(): QueueItem[] {
 
 export function PresentPage() {
   const { translation } = useSettings()
+  const [params] = useSearchParams()
+  const lessonId = params.get('lesson')
+  const lessonMissing = useLibrary(
+    (state) => lessonId !== null && state.records[lessonId]?.kind !== 'lesson',
+  )
   const [queue, setQueue] = useState(useInitialQueue())
   const [index, setIndex] = useState(0)
   const [room, setRoom] = useState<Room>('dim')
@@ -77,7 +85,15 @@ export function PresentPage() {
     <main className="flex min-h-dvh flex-col" style={{ backgroundColor: background, color: ink }}>
       <h1 className="sr-only">Presentation</h1>
       {!slide ? (
-        <Status error={slides.error} />
+        slides.data ? (
+          <Empty>
+            {lessonMissing
+              ? 'This lesson could not be found.'
+              : 'Add a passage or heading to show here.'}
+          </Empty>
+        ) : (
+          <Status error={slides.error} />
+        )
       ) : (
         // Tapping anywhere advances; the toolbar offers the same for keyboards.
         <div
@@ -95,17 +111,28 @@ export function PresentPage() {
         </div>
       )}
       <div
-        role="toolbar"
+        role="group"
         aria-label="Presentation controls"
         className="flex flex-wrap items-center justify-center gap-1 bg-surface p-1 text-ink"
       >
-        <IconButton label="Previous slide" disabled={index <= 0} onClick={() => go(index - 1)}>
+        {/* aria-disabled keeps focus on the button at either end; go() already clamps. */}
+        <IconButton
+          label="Previous slide"
+          aria-disabled={index <= 0}
+          className="aria-disabled:opacity-40"
+          onClick={() => go(index - 1)}
+        >
           <ChevronLeft aria-hidden="true" className="size-6" />
         </IconButton>
         <span role="status" className="min-w-16 text-center text-sm">
           {count ? Math.min(index + 1, count) : 0} of {count}
         </span>
-        <IconButton label="Next slide" disabled={index >= count - 1} onClick={() => go(index + 1)}>
+        <IconButton
+          label="Next slide"
+          aria-disabled={index >= count - 1}
+          className="aria-disabled:opacity-40"
+          onClick={() => go(index + 1)}
+        >
           <ChevronRight aria-hidden="true" className="size-6" />
         </IconButton>
         <Peek

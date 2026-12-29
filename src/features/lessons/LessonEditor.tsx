@@ -67,7 +67,10 @@ export function LessonEditor({ lesson }: { lesson: RecordOf<'lesson'> }) {
                   update(lesson.blocks.map((item) => (item.id === block.id ? next : item)))
                 }
                 onMove={(step) => update(moveBlock(lesson.blocks, index, step))}
-                onRemove={() => update(lesson.blocks.filter((item) => item.id !== block.id))}
+                onRemove={() => {
+                  if (block.text.trim() && !window.confirm('Remove this item and its text?')) return
+                  update(lesson.blocks.filter((item) => item.id !== block.id))
+                }}
                 first={index === 0}
                 last={index === lesson.blocks.length - 1}
               />
@@ -117,10 +120,21 @@ function Block({
     <li className={block.type === 'heading' ? 'card border-accent' : 'card'}>
       <div className="flex items-center gap-1">
         <p className="flex-1 text-xs font-bold text-muted uppercase">{label}</p>
-        <IconButton label={`Move ${label} up`} disabled={first} onClick={() => onMove(-1)}>
+        {/* aria-disabled keeps focus on the button after the move that disables it. */}
+        <IconButton
+          label={`Move ${label} up`}
+          aria-disabled={first}
+          className="aria-disabled:opacity-40"
+          onClick={() => !first && onMove(-1)}
+        >
           <ArrowUp aria-hidden="true" className="size-4" />
         </IconButton>
-        <IconButton label={`Move ${label} down`} disabled={last} onClick={() => onMove(1)}>
+        <IconButton
+          label={`Move ${label} down`}
+          aria-disabled={last}
+          className="aria-disabled:opacity-40"
+          onClick={() => !last && onMove(1)}
+        >
           <ArrowDown aria-hidden="true" className="size-4" />
         </IconButton>
         <IconButton label={`Remove ${label}`} onClick={onRemove}>

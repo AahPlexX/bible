@@ -39,14 +39,22 @@ export function segmentText<T>(
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** Compiled patterns by their term list: the same glossary is searched in every verse. */
+const patterns = new Map<string, RegExp>()
+
 /** Positions of any of the terms as whole words, longest term first. */
 export function findTerms(
   text: string,
   terms: string[],
 ): { start: number; end: number; term: string }[] {
   if (!terms.length) return []
-  const alternatives = [...terms].sort((a, b) => b.length - a.length).map(escape)
-  const pattern = new RegExp(`(?<![\\p{L}])(?:${alternatives.join('|')})(?![\\p{L}])`, 'giu')
+  const key = terms.join('\n')
+  let pattern = patterns.get(key)
+  if (!pattern) {
+    const alternatives = [...terms].sort((a, b) => b.length - a.length).map(escape)
+    pattern = new RegExp(`(?<![\\p{L}])(?:${alternatives.join('|')})(?![\\p{L}])`, 'giu')
+    patterns.set(key, pattern)
+  }
   return [...text.matchAll(pattern)].map((match) => ({
     start: match.index,
     end: match.index + match[0].length,

@@ -1,13 +1,13 @@
 import { ArrowRight, Search } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { BOOKS, DIVISIONS, findBook } from '../../bible/books'
+import { BOOKS, DIVISIONS } from '../../bible/books'
 import { translationName } from '../../bible/data'
 import { encodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
 import { useSettings } from '../../state/settings'
 import { Empty } from '../../ui/controls'
 import { findTerms, segmentText } from '../reader/segments'
 import { parseQuery } from './match'
-import { useSearch } from './useSearch'
+import { searchStatus, useSearch } from './useSearch'
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
@@ -86,13 +86,7 @@ export function SearchPage() {
       )}
 
       <p role="status" className="my-3 text-sm text-muted">
-        {!parseQuery(query)
-          ? 'Type at least two letters.'
-          : stale
-            ? 'Searching…'
-            : response?.failed
-              ? 'Search needs this translation online or saved for offline use.'
-              : `${response?.total.toLocaleString()} matching verses${findBook(scope) ? ` in ${findBook(scope)!.name}` : ''}${(response?.total ?? 0) > 100 ? ', showing 100' : ''}`}
+        {searchStatus(query, scope, response, stale)}
       </p>
 
       {parseQuery(query) && !stale && response?.total === 0 && !response.failed && (
@@ -101,6 +95,7 @@ export function SearchPage() {
 
       <ul className="space-y-2">
         {parseQuery(query) &&
+          !stale &&
           response?.hits.map((hit) => (
             <li key={encodeRef(hit)}>
               <Link className="card block hover:bg-sunken" to={readerPath(hit)}>

@@ -1,5 +1,5 @@
 /** Then and now: an older note or highlight beside room for a fresh one. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { formatRef, type Ref } from '../../bible/reference'
 import { useLibrary } from '../../state/library'
 import { updateSettings } from '../../state/settings'
@@ -40,6 +40,7 @@ export function MemoriesPanel({ passage }: { passage: Ref }) {
 function ThenAndNow({ memory }: { memory: Memory }) {
   const [text, setText] = useState('')
   const [saved, setSaved] = useState(false)
+  const confirmation = useRef<HTMLParagraphElement>(null)
   const ref = recordRef(memory)
 
   const save = () => {
@@ -53,6 +54,8 @@ function ThenAndNow({ memory }: { memory: Memory }) {
       history: [],
     })
     setSaved(true)
+    // The save button disables once saved, so focus moves to the confirmation first.
+    confirmation.current?.focus()
   }
 
   return (
@@ -87,8 +90,11 @@ function ThenAndNow({ memory }: { memory: Memory }) {
           />
         </label>
         <Button type="submit" disabled={!text.trim() || saved}>
-          {saved ? 'Saved to notes' : 'Save today’s note'}
+          Save today’s note
         </Button>
+        <p ref={confirmation} role="status" tabIndex={-1}>
+          {saved && 'Saved to notes'}
+        </p>
       </form>
     </section>
   )

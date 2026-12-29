@@ -6,7 +6,7 @@ import { PLANS, type Plan } from '../../content/plans'
 import { useLibrary, useRecords } from '../../state/library'
 import type { RecordOf } from '../../state/records'
 import { Button } from '../../ui/Button'
-import { Choices } from '../../ui/controls'
+import { Choices, Empty } from '../../ui/controls'
 import { useAllPlans } from './allPlans'
 import { dateOfReading, rescheduledStart, toIsoDate } from './schedule'
 
@@ -83,6 +83,7 @@ export function PlansPage() {
             </select>
           </label>
         </div>
+        {!available.length && <Empty>No plans match these choices.</Empty>}
         <ul className="space-y-3">
           {available.map((plan) => (
             <li key={plan.id} className="card flex flex-wrap items-center gap-3">
@@ -167,16 +168,18 @@ function ActivePlan({ record, plan }: { record: RecordOf<'plan'>; plan: Plan }) 
       </div>
       <ul className="mb-3 flex flex-wrap gap-2">
         {plan.days[day].map((encoded) => {
-          const ref = decodeRef(encoded)!
+          const ref = decodeRef(encoded)
           return (
-            <li key={encoded}>
-              <Link
-                className="block rounded-lg border border-line bg-sunken px-3 py-2"
-                to={readerPath(ref)}
-              >
-                {formatRef(ref)}
-              </Link>
-            </li>
+            ref && (
+              <li key={encoded}>
+                <Link
+                  className="block rounded-lg border border-line bg-sunken px-3 py-2"
+                  to={readerPath(ref)}
+                >
+                  {formatRef(ref)}
+                </Link>
+              </li>
+            )
           )
         })}
       </ul>

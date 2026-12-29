@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { getBook } from '../../bible/books'
@@ -46,6 +46,16 @@ export function Picker() {
     if (getBook(id).chapters === 1) setChapter(1)
   }
 
+  const steps = useRef<HTMLDivElement>(null)
+  const step = `${bookId}/${chapter}`
+  const shown = useRef(step)
+  // The pressed control is gone; focus moves to the new step's heading or first item.
+  useEffect(() => {
+    if (shown.current === step) return
+    shown.current = step
+    steps.current?.querySelector<HTMLElement>('h3, button')?.focus()
+  }, [step])
+
   return (
     <Sheet title={title} onClose={close}>
       {book && (
@@ -53,41 +63,45 @@ export function Picker() {
           <ArrowLeft aria-hidden="true" className="size-4" /> Back
         </Button>
       )}
-      {!book && (
-        <BookList
-          filter={filter}
-          onFilter={setFilter}
-          current={location?.book}
-          onPick={chooseBook}
-        />
-      )}
-      {book && !chapter && <NumberGrid label="Chapter" count={book.chapters} onPick={setChapter} />}
-      {book && chapter && (
-        <>
-          <Button
-            variant="solid"
-            className="mb-4 w-full"
-            onClick={() => go({ book: book.id, chapter })}
-          >
-            Read {formatRef({ book: book.id, chapter })}
-          </Button>
-          <VerseGrid
-            book={book.id}
-            chapter={chapter}
-            onPick={(verse) => go({ book: book.id, chapter, verse })}
+      <div ref={steps}>
+        {!book && (
+          <BookList
+            filter={filter}
+            onFilter={setFilter}
+            current={location?.book}
+            onPick={chooseBook}
           />
-        </>
-      )}
+        )}
+        {book && !chapter && (
+          <NumberGrid label="Chapter" count={book.chapters} onPick={setChapter} />
+        )}
+        {book && chapter && (
+          <>
+            <Button
+              variant="solid"
+              className="mb-4 w-full"
+              onClick={() => go({ book: book.id, chapter })}
+            >
+              Read {formatRef({ book: book.id, chapter })}
+            </Button>
+            <VerseGrid
+              book={book.id}
+              chapter={chapter}
+              onPick={(verse) => go({ book: book.id, chapter, verse })}
+            />
+          </>
+        )}
+      </div>
     </Sheet>
   )
 }
 
 function VerseGrid(props: { book: string; chapter: number; onPick: (verse: number) => void }) {
   const { translation } = useSettings()
-  const { data, error } = useResource(`${translation}:${props.book}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${props.book}`, () =>
     loadBook(translation, props.book),
   )
-  if (!data) return <Status error={error} />
+  if (!data) return <Status error={error} retry={retry} />
   return (
     <NumberGrid
       label="Start at verse"
@@ -108,7 +122,9 @@ function NumberGrid({
 }): ReactNode {
   return (
     <section aria-label={label}>
-      <h3 className="mb-2 text-xs font-bold text-muted uppercase">{label}</h3>
+      <h3 tabIndex={-1} className="mb-2 text-xs font-bold text-muted uppercase">
+        {label}
+      </h3>
       <ol className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
         {Array.from({ length: count }, (_, index) => index + 1).map((value) => (
           <li key={value}>

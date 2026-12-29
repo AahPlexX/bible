@@ -40,22 +40,25 @@ function Questions({
   onClose: () => void
 }) {
   const { translation } = useSettings()
-  const { data, error } = useResource(`checkin:${translation}:${book}:${chapter}`, async () => {
-    const [text, speakers, mentions, index, places] = await Promise.all([
-      loadBook(translation, book),
-      loadSpeakers(book),
-      loadPeopleInBook(book),
-      loadPeople(),
-      loadPlaces(),
-    ])
-    const people = Object.fromEntries(
-      Object.entries(mentions).map(([key, ids]) => [
-        key,
-        ids.filter((id) => !id.startsWith('god_')).map((id) => index[id].name),
-      ]),
-    )
-    return buildQuestions({ book, chapter, text, speakers, people, places })
-  })
+  const { data, error, retry } = useResource(
+    `checkin:${translation}:${book}:${chapter}`,
+    async () => {
+      const [text, speakers, mentions, index, places] = await Promise.all([
+        loadBook(translation, book),
+        loadSpeakers(book),
+        loadPeopleInBook(book),
+        loadPeople(),
+        loadPlaces(),
+      ])
+      const people = Object.fromEntries(
+        Object.entries(mentions).map(([key, ids]) => [
+          key,
+          ids.filter((id) => !id.startsWith('god_')).map((id) => index[id].name),
+        ]),
+      )
+      return buildQuestions({ book, chapter, text, speakers, people, places })
+    },
+  )
 
   return (
     <section
@@ -63,7 +66,7 @@ function Questions({
       aria-label="Check your understanding"
     >
       {!data ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : !data.length ? (
         <Empty>There are no questions for this chapter.</Empty>
       ) : (

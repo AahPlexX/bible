@@ -28,6 +28,13 @@ function recognizer(): Recognizer | undefined {
 
 type State = 'idle' | 'listening' | 'paused'
 
+const PROBLEMS: Record<string, string> = {
+  'not-allowed': 'Microphone access was blocked.',
+  'audio-capture': 'No microphone was found.',
+  'no-speech': 'No speech was heard. Try again when you are ready.',
+  network: 'Dictation needs a connection. Check your connection and try again.',
+}
+
 export function Dictation({
   onText,
   autoStart,
@@ -70,15 +77,16 @@ export function Dictation({
       setInterim(pending)
     }
     recognition.onerror = (event) =>
-      setProblem(
-        event.error === 'not-allowed'
-          ? 'Microphone access was blocked.'
-          : 'Dictation stopped. Check your connection and try again.',
-      )
-    // Some browsers end a session after a silence.
-    recognition.onend = () => session.current === recognition && setState('paused')
+      setProblem(PROBLEMS[event.error] ?? 'Dictation stopped. Try again.')
+    // Some browsers end a session after a silence; the unfinished phrase is not kept.
+    recognition.onend = () => {
+      if (session.current !== recognition) return
+      setInterim('')
+      setState('paused')
+    }
     session.current = recognition
     setProblem('')
+    setInterim('')
     recognition.start()
     setState('listening')
   }

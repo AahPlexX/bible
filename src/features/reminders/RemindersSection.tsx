@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { updateSettings, useSettings } from '../../state/settings'
 import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
@@ -6,9 +7,11 @@ import { calendarFile } from './schedule'
 import { todayLink } from './watch'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const FULL_TIME = /^\d{2}:\d{2}$/
 
 export function RemindersSection() {
   const { reminderDays, reminderTime, reminderPausedUntil } = useSettings()
+  const [time, setTime] = useState(reminderTime)
   const cadence = { days: reminderDays, time: reminderTime, pausedUntil: reminderPausedUntil }
   const paused = reminderPausedUntil >= toIsoDate(new Date())
 
@@ -67,12 +70,22 @@ export function RemindersSection() {
             <input
               type="time"
               className="field"
-              value={reminderTime}
-              onChange={(event) => updateSettings({ reminderTime: event.target.value })}
+              value={time}
+              onChange={(event) => {
+                setTime(event.target.value)
+                // A cleared or partly typed time reads as empty; only full times are saved.
+                if (FULL_TIME.test(event.target.value))
+                  updateSettings({ reminderTime: event.target.value })
+              }}
             />
           </label>
+          {!FULL_TIME.test(time) && (
+            <p role="status" className="text-sm text-muted">
+              Enter a full time, such as 19:30. Reminders keep the last full time you entered.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button variant="solid" onClick={download}>
+            <Button variant="solid" disabled={!FULL_TIME.test(reminderTime)} onClick={download}>
               Add to my calendar
             </Button>
             <Button onClick={allow}>Allow notifications</Button>

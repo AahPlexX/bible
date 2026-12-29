@@ -5,8 +5,10 @@ import { recordsOf, useLibrary } from '../../state/library'
 export function toggleBookmark(ref: Ref): string {
   const { records, save, remove } = useLibrary.getState()
   const encoded = encodeRef(ref)
+  // A bookmark whose collection was deleted shows under quick bookmarks, so it toggles as one.
+  const collectionIds = new Set(recordsOf(records, 'collection').map((item) => item.id))
   const existing = recordsOf(records, 'bookmark').filter(
-    (bookmark) => bookmark.ref === encoded && !bookmark.collectionId,
+    (bookmark) => bookmark.ref === encoded && !collectionIds.has(bookmark.collectionId ?? ''),
   )
   if (existing.length) {
     remove(...existing.map((bookmark) => bookmark.id))

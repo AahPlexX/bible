@@ -51,10 +51,8 @@ export function SoundSheet() {
           max={1}
           step={0.05}
           format={(value) => `${Math.round(value * 100)}%`}
-          onChange={(value) => {
-            updateSettings({ soundVolume: value })
-            setSoundVolume(value)
-          }}
+          onChange={setSoundVolume}
+          onCommit={(value) => updateSettings({ soundVolume: value })}
         />
         <Choices
           label="Stop automatically"

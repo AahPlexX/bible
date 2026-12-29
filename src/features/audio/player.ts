@@ -52,6 +52,8 @@ export const speechAvailable = () => 'speechSynthesis' in window
 /** Raised on every new utterance so that callbacks from cancelled ones are ignored. */
 let generation = 0
 
+const UNAVAILABLE = 'The text for this passage is not available.'
+
 async function verseAt(ref: VerseRef, step: 1 | -1): Promise<VerseRef | undefined> {
   const book = await loadBook(getSettings().translation, ref.book)
   const chapter = book[ref.chapter - 1]
@@ -95,7 +97,7 @@ async function speak(ref: VerseRef) {
     }
     speechSynthesis.speak(utterance)
   } catch {
-    usePlayer.setState({ playing: false, message: 'The text for this passage is not available.' })
+    usePlayer.setState({ playing: false, message: UNAVAILABLE })
   }
 }
 
@@ -109,9 +111,17 @@ async function advance(ref: VerseRef) {
   const current = generation
   const { sleep } = usePlayer.getState()
   if (sleep.type === 'time' && Date.now() >= sleep.at) return finish()
-  const next = await verseAt(ref, 1)
+  let next: VerseRef | undefined
+  try {
+    next = await verseAt(ref, 1)
+  } catch {
+    // Nothing is playing any more, so the bar must not keep offering Pause.
+    if (current === generation) usePlayer.setState({ playing: false, message: UNAVAILABLE })
+    return
+  }
   if (current !== generation) return
-  if (!next || (sleep.type === 'chapter' && next.chapter !== ref.chapter)) return finish()
+  const sameChapter = next?.book === ref.book && next.chapter === ref.chapter
+  if (!next || (sleep.type === 'chapter' && !sameChapter)) return finish()
   void speak(next)
 }
 
@@ -145,7 +155,12 @@ export const usePlayer = create<Player>()((set, get) => ({
   },
   skip: (step) => {
     const { ref } = get()
-    if (ref) void verseAt(ref, step).then((next) => next && speak(next))
+    // Narration may still be speaking the current verse, so only the message changes.
+    if (ref)
+      void verseAt(ref, step).then(
+        (next) => next && speak(next),
+        () => usePlayer.setState({ message: UNAVAILABLE }),
+      )
   },
   setSleep: (sleep) => {
     const left = sleep.type === 'time' ? sleep.at - Date.now() : 0

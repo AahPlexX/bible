@@ -60,9 +60,9 @@ export function TopicsPage() {
               return (
                 <li key={encoded} className="card">
                   <h3 className="font-semibold">{formatRef(ref)}</h3>
-                  <p className="my-2 font-book leading-relaxed">
+                  <div className="my-2 font-book leading-relaxed">
                     <Excerpt passage={ref} />
-                  </p>
+                  </div>
                   <Button
                     onClick={() => setOpen(ref)}
                     aria-label={`Read in context: ${formatRef(ref)}`}
@@ -83,14 +83,14 @@ export function TopicsPage() {
 /** The whole chapter over the topic list, so closing returns to the same spot. */
 function ContextSheet({ passage, onClose }: { passage: Ref; onClose: () => void }) {
   const { translation } = useSettings()
-  const { data, error } = useResource(`${translation}:${passage.book}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${passage.book}`, () =>
     loadBook(translation, passage.book),
   )
 
   return (
     <Sheet title={formatRef({ book: passage.book, chapter: passage.chapter })} onClose={onClose}>
       {!data ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : (
         <div className="space-y-2 font-book leading-relaxed">
           {data[passage.chapter - 1].map((verse, index) => (

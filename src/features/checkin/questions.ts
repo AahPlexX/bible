@@ -1,4 +1,5 @@
 /** Builds a few questions about a chapter from its themes, headings, speakers, people and places. */
+import { decodeRef, isInRef } from '../../bible/reference'
 import type { BookText, Place } from '../../bible/types'
 import { OVERVIEWS } from '../../content/overviews'
 import { wordPattern } from '../search/match'
@@ -98,10 +99,18 @@ export function buildQuestions(facts: ChapterFacts): Question[] {
     mentioned((key) => facts.people[key] ?? []),
     Object.values(facts.people).flat(),
   )
-  const placesIn = (key: string) =>
-    facts.places
-      .filter((place) => place.refs.includes(`${book}.${key.replace(':', '.')}`))
+  // A place's refs can be verse ranges ("GEN.12.1-3"), so compare decoded spans, not strings.
+  const placesIn = (key: string) => {
+    const verse = Number(key.split(':')[1])
+    return facts.places
+      .filter((place) =>
+        place.refs.some((encoded) => {
+          const ref = decodeRef(encoded)
+          return ref?.book === book && ref.chapter === chapter && isInRef(ref, verse)
+        }),
+      )
       .map((place) => place.name)
+  }
   appearing(
     'Which of these places is mentioned in this chapter?',
     mentioned(placesIn),

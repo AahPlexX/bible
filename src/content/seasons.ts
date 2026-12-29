@@ -121,6 +121,8 @@ export function seasonOn(date: Date): Season | undefined {
 /** Which of the season's passages is today's: they rotate through the season. */
 export function todaysPassage(season: Season, date: Date): string {
   const [from] = season.span(date.getFullYear())
-  const days = Math.max(0, Math.round((date.getTime() - from.getTime()) / 86_400_000))
+  // Counted in whole days from midnight, so the time of day does not change the reading.
+  const midnight = day(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  const days = Math.max(0, Math.round((midnight.getTime() - from.getTime()) / 86_400_000))
   return season.passages[days % season.passages.length]
 }

@@ -102,10 +102,14 @@ function FocusExit() {
 
   useEffect(() => {
     let timer = 0
+    // An inert header drops the focus inside it, so it stays up while focus is there.
+    const hide = () => {
+      if (!document.activeElement?.closest('header')) useUi.getState().setRecalled(false)
+    }
     const show = () => {
       useUi.getState().setRecalled(true)
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => useUi.getState().setRecalled(false), 3000)
+      timer = window.setTimeout(hide, 3000)
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.clientY < 80 || event.clientY > window.innerHeight - 80) show()
@@ -132,7 +136,8 @@ function FocusExit() {
     <div
       className={cx(
         'no-print fixed right-3 bottom-[calc(var(--player-height,0px)+0.75rem)] z-30 transition-opacity focus-within:opacity-100',
-        visible ? 'opacity-100' : 'opacity-0',
+        // Hidden controls must not take taps meant for the text beneath them.
+        visible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
       )}
     >
       <Button onClick={() => useUi.getState().setFocus(false)}>

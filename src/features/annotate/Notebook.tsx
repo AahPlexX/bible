@@ -59,6 +59,7 @@ export function Notebook() {
               </Link>
               <Button
                 variant="ghost"
+                aria-label={`Edit note on ${formatRef(recordRef(note))}`}
                 onClick={() =>
                   useUi
                     .getState()

@@ -92,10 +92,9 @@ export function AddMaterial({ onAdd }: { onAdd: (blocks: NewBlock[]) => void }) 
       <div className="grid gap-2 sm:grid-cols-2">
         {picker(
           'From bookmarks',
-          [...new Set(bookmarks.map((bookmark) => bookmark.ref))].map((ref) => ({
-            value: ref,
-            label: formatRef(decodeRef(ref)!),
-          })),
+          [...new Set(bookmarks.map((bookmark) => bookmark.ref))]
+            .filter((ref) => decodeRef(ref))
+            .map((ref) => ({ value: ref, label: formatRef(decodeRef(ref)!) })),
           (ref) => onAdd([{ type: 'passage', ref, text: '' }]),
         )}
         {picker(

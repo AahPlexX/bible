@@ -5,7 +5,8 @@
 export function quotedSpan(text: string): [start: number, end: number] | undefined {
   const nested = text.indexOf('‘')
   if (nested >= 0) {
-    const close = text.lastIndexOf('’')
+    // An apostrophe inside a word ("didn’t") is followed by a letter, so it cannot close the quote.
+    const close = [...text.matchAll(/’(?!\p{L})/gu)].at(-1)?.index ?? -1
     return [nested + 1, close > nested ? close : text.length]
   }
   const open = text.indexOf('“')

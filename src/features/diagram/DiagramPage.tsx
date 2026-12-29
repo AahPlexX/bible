@@ -12,6 +12,7 @@ import { useUi } from '../../state/ui'
 import { Button, ButtonLink } from '../../ui/Button'
 import { Empty, Status } from '../../ui/controls'
 import { cx } from '../../ui/cx'
+import { useDraft } from '../../ui/useDraft'
 import { indentLine, initialLines, joinWithPrevious, splitLine } from './lines'
 
 export function DiagramPage() {
@@ -26,7 +27,9 @@ export function DiagramPage() {
 }
 
 function Saved() {
-  const diagrams = useRecords('diagram').sort((a, b) => b.updatedAt - a.updatedAt)
+  const diagrams = useRecords('diagram')
+    .filter((diagram) => decodeRef(diagram.ref))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
   return (
     <div className="page space-y-4">
       <h1 className="page-title">Thought diagrams</h1>
@@ -62,7 +65,15 @@ function Loader({ passage, translation }: { passage: Ref; translation: Translati
     )
   const fresh = initialLines(data.map((verse) => verse.t).join('\n'))
   const stored = saved?.kind === 'diagram' && !saved.deleted ? saved.lines : undefined
-  return <Workspace passage={passage} translation={translation} stored={stored} fresh={fresh} />
+  return (
+    <Workspace
+      passage={passage}
+      translation={translation}
+      stored={stored}
+      fresh={fresh}
+      savedAt={saved?.updatedAt}
+    />
+  )
 }
 
 function Workspace({
@@ -70,25 +81,33 @@ function Workspace({
   translation,
   stored,
   fresh,
+  savedAt,
 }: {
   passage: Ref
   translation: TranslationId
   stored?: DiagramLine[]
   fresh: DiagramLine[]
+  /** When the saved diagram was last written, as this page last saw it. */
+  savedAt?: number
 }) {
-  const [lines, setLines] = useState(stored ?? fresh)
+  const id = diagramId(passage, translation)
+  // Unsaved phrases stay with this tab, and remember the saved version they began from.
+  const [draft, setDraft] = useDraft(id, JSON.stringify({ base: savedAt, lines: stored ?? fresh }))
+  const { base, lines } = JSON.parse(draft) as { base?: number; lines: DiagramLine[] }
+  const setLines = (next: DiagramLine[]) => setDraft(JSON.stringify({ base, lines: next }))
   const [selected, setSelected] = useState(0)
   const [splitting, setSplitting] = useState(false)
   const line = lines[Math.min(selected, lines.length - 1)]
 
   const save = () => {
-    useLibrary.getState().save({
-      id: diagramId(passage, translation),
-      kind: 'diagram',
-      ref: encodeRef(passage),
-      translation,
-      lines,
-    })
+    // Replacing a version another tab wrote after these phrases began needs a choice.
+    if (
+      useLibrary.getState().records[id]?.updatedAt !== base &&
+      !window.confirm('This diagram was changed in another tab. Replace it with this version?')
+    )
+      return
+    useLibrary.getState().save({ id, kind: 'diagram', ref: encodeRef(passage), translation, lines })
+    setDraft(JSON.stringify({ base: useLibrary.getState().records[id]?.updatedAt, lines }))
     useUi.getState().notify('Diagram saved')
   }
 
@@ -141,7 +160,7 @@ function Workspace({
       </ol>
 
       <div
-        role="toolbar"
+        role="group"
         aria-label="Edit the selected phrase"
         className="fixed inset-x-2 bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] z-20 mx-auto max-w-2xl space-y-2 rounded-2xl border border-line bg-surface p-2 shadow-2xl docked:left-24"
       >
@@ -204,7 +223,16 @@ function Workspace({
           <Button variant="solid" onClick={save}>
             Save diagram
           </Button>
-          <Button onClick={() => (setLines(fresh), setSelected(0))}>Start over</Button>
+          <Button
+            onClick={() => {
+              const before = lines
+              setLines(fresh)
+              setSelected(0)
+              useUi.getState().notify('Phrases reset', () => setLines(before))
+            }}
+          >
+            Start over
+          </Button>
           <ButtonLink variant="ghost" to="/diagram">
             My diagrams
           </ButtonLink>

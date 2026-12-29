@@ -135,7 +135,7 @@ function NarrationSettings() {
         max={2}
         step={0.1}
         format={(value) => `${value.toFixed(1)}×`}
-        onChange={(value) => updateSettings({ speechRate: value })}
+        onCommit={(value) => updateSettings({ speechRate: value })}
       />
       <Range
         label="Voice volume"
@@ -144,7 +144,7 @@ function NarrationSettings() {
         max={1}
         step={0.1}
         format={(value) => `${Math.round(value * 100)}%`}
-        onChange={(value) => updateSettings({ narrationVolume: value })}
+        onCommit={(value) => updateSettings({ narrationVolume: value })}
       />
       <Choices
         label="Stop automatically"

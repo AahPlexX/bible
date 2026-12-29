@@ -1,5 +1,5 @@
 /** A short profile: family chart, life moments and every passage where they appear. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { loadPeople, loadPersonDetail, useResource } from '../../bible/data'
 import { decodeRef, formatRef, readerPath } from '../../bible/reference'
@@ -17,12 +17,21 @@ export function PersonPanel({ id }: { id: string }) {
   const detail = useResource(person ? `person:${id}` : null, () =>
     loadPersonDetail(id, person!.chunk),
   )
-  if (!person || !detail.data) return <Status error={people.error ?? detail.error} />
+  const name = useRef<HTMLHeadingElement>(null)
+  // Opening another person from the family chart remounts this panel; the new name takes focus.
+  useEffect(() => {
+    if (detail.data) name.current?.focus()
+  }, [detail.data])
+  if (people.data && !person) return <Status error={new Error('Not found')} />
+  const failed = people.error ? people : detail
+  if (!person || !detail.data) return <Status error={failed.error} retry={failed.retry} />
 
   return (
     <div className="space-y-5">
       <header>
-        <p className="font-book text-2xl font-semibold">{person.name}</p>
+        <h2 ref={name} tabIndex={-1} className="font-book text-2xl font-semibold">
+          {person.name}
+        </h2>
         <p className="text-sm text-muted">
           {[
             person.aka && `Also called ${person.aka.join(', ')}`,

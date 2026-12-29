@@ -70,7 +70,12 @@ export function PrintPage() {
   const update = (change: Partial<Range>) =>
     setRange((current) => {
       const next = { ...current, ...change }
-      return { ...next, last: Math.max(next.first, next.last) }
+      // A new chapter may have fewer verses than the start verse kept from the old one.
+      return {
+        ...next,
+        from: change.first !== undefined ? Math.min(next.from, verseCount(next.first)) : next.from,
+        last: Math.max(next.first, next.last),
+      }
     })
   const toggle = (key: keyof Options) => (value: boolean) =>
     setOptions({ ...options, [key]: value })

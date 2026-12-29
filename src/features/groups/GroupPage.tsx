@@ -13,7 +13,8 @@ import { dateOfReading, toIsoDate } from '../plans/schedule'
 import { downloadRecords, importFile } from '../sync/backup'
 import { groupChannel } from '../sync/channel'
 import { deriveCode } from '../sync/pairing'
-import { connect, useConnections } from '../sync/peer'
+import { connect, disconnect, useConnections } from '../sync/peer'
+import { deviceId } from '../sync/position'
 import { DisplayNameField } from './DisplayNameField'
 import { encodeInvite } from './invite'
 import { QuestionThread } from './Questions'
@@ -54,10 +55,12 @@ function Group({ group }: { group: RecordOf<'group'> }) {
   const plan = findPlan(group.planId)!
   const [day, setDay] = useState(() => todaysDay(group.startDate, plan.days.length))
   const online = useConnections((state) => state.peers[group.id])
+  const failed = useConnections((state) => state.failed[group.id])
   const { displayName } = useSettings()
 
   useEffect(() => {
     void connect(group.id, group.secret, channelFor(group.id))
+    return () => disconnect(group.id)
   }, [group.id, group.secret])
 
   return (
@@ -65,9 +68,11 @@ function Group({ group }: { group: RecordOf<'group'> }) {
       <h1 className="page-title">{group.name}</h1>
       <p role="status" className="text-sm text-muted">
         {plan.name} ·{' '}
-        {online
-          ? `${online} member${online > 1 ? 's' : ''} online now`
-          : 'No one else online right now'}
+        {failed
+          ? 'Could not connect to this group. Reload the page to try again.'
+          : online
+            ? `${online} member${online > 1 ? 's' : ''} online now`
+            : 'No one else online right now'}
       </p>
       <GroupActions group={group} firstReading={plan.days[day][0]} />
       {!displayName.trim() && <DisplayNameField />}
@@ -122,14 +127,14 @@ function DayReading({
   const { displayName } = useSettings()
   const progress = useRecords('groupProgress').filter((item) => item.groupId === group.id)
   const members = [...new Set(progress.map((item) => item.author))].sort()
-  const mine = `groupProgress:${group.id}:${displayName}:${day}`
+  // Keyed by device as well as name, so two members with the same name keep separate checkmarks.
+  const mine = `groupProgress:${group.id}:${deviceId()}:${day}`
   const finished = progress.some((item) => item.id === mine)
 
   const shareCheckmarks = (share: boolean) => {
-    const { save } = useLibrary.getState()
-    save({ ...group, quiet: !share })
     // Saving them again is what sends them to members who are connected.
-    if (share) progress.filter((item) => item.author === displayName).forEach(save)
+    const own = share ? progress.filter((item) => item.author === displayName) : []
+    useLibrary.getState().saveAll([{ ...group, quiet: !share }, ...own])
   }
 
   const toggleDone = () => {
@@ -195,7 +200,10 @@ function DayReading({
 }
 
 function VerseQuestions({ groupId }: { groupId: string }) {
-  const questions = useRecords('question').filter((item) => item.groupId === groupId)
+  // A question whose verse this app cannot read is left out rather than crashing the page.
+  const questions = useRecords('question').filter(
+    (item) => item.groupId === groupId && decodeRef(item.ref),
+  )
   if (!questions.length) return null
   return (
     <section aria-label="Verse questions" className="space-y-3">
@@ -264,7 +272,6 @@ function Conversation({ group, day }: { group: RecordOf<'group'>; day: number })
 /** For members who are never online at the same time. */
 function FileExchange({ group }: { group: RecordOf<'group'> }) {
   const navigate = useNavigate()
-  const notify = useUi((state) => state.notify)
   const channel = channelFor(group.id)
 
   const exportUpdates = () =>
@@ -274,11 +281,13 @@ function FileExchange({ group }: { group: RecordOf<'group'> }) {
     )
 
   const importUpdates = async (file?: File) => {
-    if (file) notify(`Merged ${await importFile(file, channel)} items`)
+    if (file) await importFile(file, channel)
   }
 
   const leave = () => {
     if (!window.confirm(`Leave “${group.name}”?`)) return
+    // Leaving stops the connection, so this device no longer receives or sends group posts.
+    disconnect(group.id)
     useLibrary.getState().remove(group.id)
     navigate('/groups')
   }

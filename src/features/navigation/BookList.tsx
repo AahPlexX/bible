@@ -42,7 +42,9 @@ export function BookList({ filter, onFilter, current, onPick }: Props) {
         if (!books.length) return null
         return (
           <section key={division} className="mt-5">
-            <h3 className="mb-2 text-xs font-bold text-muted uppercase">{division}</h3>
+            <h3 tabIndex={-1} className="mb-2 text-xs font-bold text-muted uppercase">
+              {division}
+            </h3>
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {books.map((book) => (
                 <li key={book.id}>
@@ -52,6 +54,7 @@ export function BookList({ filter, onFilter, current, onPick }: Props) {
                       TABS[index % TABS.length],
                       current === book.id && 'border-2 border-l-[6px] border-accent',
                     )}
+                    aria-current={current === book.id ? 'true' : undefined}
                     onClick={() => onPick(book.id)}
                   >
                     {book.name}

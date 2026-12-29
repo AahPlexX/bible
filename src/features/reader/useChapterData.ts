@@ -48,6 +48,7 @@ export function useChapterData(book: string, chapter: number, translations: Tran
 
   return {
     error: texts.error,
+    retry: texts.retry,
     chapters: texts.data?.map((text) => text[chapter - 1]),
     references: references.data,
     places: places.data,

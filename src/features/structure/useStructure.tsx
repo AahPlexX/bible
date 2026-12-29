@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { Verse } from '../../bible/types'
 import { STRUCTURES } from '../../content/structures'
 import { updateSettings, useSettings } from '../../state/settings'
@@ -31,16 +31,15 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 
 export function useStructureDecor(book: string, chapter: number, verses?: Verse[]): Decorate {
   const { structure } = useSettings()
+  const refrains = useMemo(() => (verses ? findRefrains(verses) : []), [verses])
   if (!structure || !verses) return NONE
 
   const movements = STRUCTURES[`${book}.${chapter}`] ?? []
-  const refrains = findRefrains(verses)
   const parallels = new Set(parallelVerses(verses))
 
   return (verse) => {
     const index = movements.findIndex((item) => verse >= item.from && verse <= item.to)
     const movement = movements[index]
-    const refrain = refrains.find((item) => item.verses.includes(verse))
     return {
       className: cx(
         movement && `border-l-2 pl-1 ${FRAMES[index % FRAMES.length]}`,
@@ -58,15 +57,17 @@ export function useStructureDecor(book: string, chapter: number, verses?: Verse[
               <p>{movement.note}</p>
             </Note>
           )}
-          {refrain?.verses[0] === verse && (
-            <Note title="Refrain">
-              <p className="font-semibold">“{refrain.phrase}”</p>
-              <p>
-                Repeated in verses {refrain.verses.join(', ')}. Repetition marks what the writer
-                wants you to carry away.
-              </p>
-            </Note>
-          )}
+          {refrains
+            .filter((refrain) => refrain.verses[0] === verse)
+            .map((refrain) => (
+              <Note key={refrain.phrase} title="Refrain">
+                <p className="font-semibold">“{refrain.phrase}”</p>
+                <p>
+                  Repeated in verses {refrain.verses.join(', ')}. Repetition marks what the writer
+                  wants you to carry away.
+                </p>
+              </Note>
+            ))}
         </>
       ),
     }
@@ -84,10 +85,10 @@ export function StructureNotice({
   verses: Verse[]
 }) {
   const { structure } = useSettings()
+  const refrains = useMemo(() => findRefrains(verses).length, [verses])
   if (!structure) return null
   const movements = STRUCTURES[`${book}.${chapter}`]?.length ?? 0
   const parallels = parallelVerses(verses).length
-  const refrains = findRefrains(verses).length
   const found = [
     movements && `${movements} movements`,
     refrains && `${refrains} repeated ${refrains > 1 ? 'phrases' : 'phrase'}`,

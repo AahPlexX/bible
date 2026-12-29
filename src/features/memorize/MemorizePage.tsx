@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useResource, type TranslationId, translationName } from '../../bible/data'
 import { loadPassage, plainText } from '../../bible/passage'
 import { decodeRef, formatRef } from '../../bible/reference'
-import { useLibrary, useRecords } from '../../state/library'
+import { removeWithUndo, useLibrary, useRecords } from '../../state/library'
 import type { RecordOf } from '../../state/records'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
 import { Choices, Empty, Status } from '../../ui/controls'
@@ -11,7 +11,10 @@ import { bare, hiddenWords, phrases, STAGES } from './recall'
 import { RATINGS, review, type Rating } from './schedule'
 
 export function MemorizePage() {
-  const cards = useRecords('memory').sort((a, b) => a.due - b.due)
+  // A card whose verse cannot be read is left out, as an unreadable bookmark is.
+  const cards = useRecords('memory')
+    .filter((card) => decodeRef(card.ref))
+    .sort((a, b) => a.due - b.due)
   const [openId, setOpenId] = useState<string>()
   // Read once so that the list does not reorder while the visitor practises.
   const [now] = useState(Date.now)
@@ -50,8 +53,8 @@ export function MemorizePage() {
                   Practise
                 </Button>
                 <IconButton
-                  label="Remove memory verse"
-                  onClick={() => useLibrary.getState().remove(card.id)}
+                  label={`Remove memory verse ${formatRef(decodeRef(card.ref)!)}`}
+                  onClick={() => removeWithUndo('Memory verse removed', card.id)}
                 >
                   <Trash2 aria-hidden="true" className="size-4" />
                 </IconButton>
@@ -68,11 +71,19 @@ type Mode = 'hide' | 'arrange'
 
 function Practice({ card, onDone }: { card: RecordOf<'memory'>; onDone: () => void }) {
   const ref = decodeRef(card.ref)!
-  const { data, error } = useResource(card.id, () =>
+  const { data, error, retry } = useResource(card.id, () =>
     loadPassage(card.translation as TranslationId, ref),
   )
   const [mode, setMode] = useState<Mode>('hide')
-  if (!data) return <Status error={error} />
+  if (!data)
+    return (
+      <div className="space-y-4">
+        <Status error={error} retry={retry} />
+        <Button variant="ghost" onClick={onDone}>
+          Back to list
+        </Button>
+      </div>
+    )
   const text = plainText(data)
 
   const rate = (rating: Rating) => {

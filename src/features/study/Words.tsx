@@ -14,10 +14,10 @@ const matches = (english: string, word: string) =>
   english.toLowerCase().split(' ').includes(word.toLowerCase())
 
 export function Words({ verse, word }: { verse: Ref; word?: string }) {
-  const { data, error } = useResource(`words:${verse.book}`, () => loadWords(verse.book))
+  const { data, error, retry } = useResource(`words:${verse.book}`, () => loadWords(verse.book))
   const tagged = data?.[verse.chapter - 1]?.[verse.verse! - 1] ?? []
   const [chosen, setChosen] = useState<string>()
-  if (!data) return <Status error={error} />
+  if (!data) return <Status error={error} retry={retry} />
 
   const initial = word ? tagged.find(([english]) => matches(english, word))?.[1] : undefined
   const strongs = chosen ?? initial
@@ -76,9 +76,9 @@ function pronounce(lemma: string, language: 'he' | 'el') {
 const PAGE = 20
 
 function Entry({ strongs }: { strongs: string }) {
-  const { data, error } = useResource(`lexicon:${strongs}`, () => loadLexicon(strongs))
+  const { data, error, retry } = useResource(`lexicon:${strongs}`, () => loadLexicon(strongs))
   const [shown, setShown] = useState(0)
-  if (!data) return <Status error={error} />
+  if (!data) return <Status error={error} retry={retry} />
 
   const hebrew = strongs.startsWith('H')
   const language = hebrew ? 'Hebrew' : 'Greek'

@@ -49,10 +49,20 @@ export async function decodeBundle(data: string): Promise<Bundle | undefined> {
   }
 }
 
+const TOO_LARGE =
+  'This cannot be shared as a link. It needs a name, and must stay within 300 passages and 5000 characters per note or intro.'
+
 /** Copies a link to the pack and returns a message saying how it went. */
 export async function copyBundleLink(bundle: Bundle): Promise<string> {
-  const data = await encodeBundle(bundle)
-  if (data.length > MAX_LINK) return 'This is too large for a link. Share fewer passages or notes.'
+  // The same rules the receiving side applies, so a link that is copied always opens.
+  if (!bundleSchema.safeParse(bundle).success) return TOO_LARGE
+  let data: string
+  try {
+    data = await encodeBundle(bundle)
+  } catch {
+    return TOO_LARGE
+  }
+  if (data.length > MAX_LINK) return TOO_LARGE
   const link = `${location.origin}${location.pathname}#/bundle?d=${data}`
   try {
     await navigator.clipboard.writeText(link)

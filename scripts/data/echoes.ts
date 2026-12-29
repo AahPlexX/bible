@@ -22,8 +22,12 @@ const STARTS_WITH_REFERENCE = new RegExp(
 /** The Old Testament references a footnote cites, if the footnote is a citation. */
 export function citedBy(note: string): string[] {
   if (!STARTS_WITH_REFERENCE.test(note)) return []
-  return [...note.matchAll(REFERENCE)].map(([, name, chapter, verse, end]) => {
-    return `${byName.get(name)}.${chapter}.${verse}${end ? `-${end}` : ''}`
+  return [...note.matchAll(REFERENCE)].flatMap(([, name, chapter, verse, end]) => {
+    const book = byName.get(name)!
+    // A chapter the book does not have is not a real citation.
+    return Number(chapter) <= getBook(book).chapters
+      ? [`${book}.${chapter}.${verse}${end ? `-${end}` : ''}`]
+      : []
   })
 }
 

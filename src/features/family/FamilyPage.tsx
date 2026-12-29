@@ -1,5 +1,5 @@
 /** Reading together at home: a simple summary, shared turns and something to talk about. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { getBook } from '../../bible/books'
@@ -35,10 +35,13 @@ export function FamilyPage() {
 
 function Reading({ passage, onShow }: { passage: Ref; onShow: (ref: Ref) => void }) {
   const { translation, readers } = useSettings()
-  const { data, error } = useResource(`${translation}:${passage.book}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${passage.book}`, () =>
     loadBook(translation, passage.book),
   )
   const [question, setQuestion] = useState<number>()
+  // Each step remounts this view, so the new heading takes the focus the old buttons lost.
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [])
   const verses = data?.[passage.chapter - 1] ?? []
   const summary = CHAPTERS_FOR_CHILDREN[`${passage.book}.${passage.chapter}`]
   const headings = verses.flatMap((verse) => verse.h ?? [])
@@ -53,7 +56,9 @@ function Reading({ passage, onShow }: { passage: Ref; onShow: (ref: Ref) => void
         <Button disabled={!previous} onClick={() => onShow(previous!)}>
           <ChevronLeft aria-hidden="true" className="size-4" /> Previous
         </Button>
-        <h2 className="font-book text-xl font-semibold">{formatRef(passage)}</h2>
+        <h2 ref={heading} tabIndex={-1} className="font-book text-xl font-semibold">
+          {formatRef(passage)}
+        </h2>
         <Button disabled={!next} onClick={() => onShow(next!)}>
           Next <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
@@ -87,7 +92,7 @@ function Reading({ passage, onShow }: { passage: Ref; onShow: (ref: Ref) => void
       </label>
 
       {!data ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : (
         <ol className="space-y-3" aria-label="Reading turns">
           {splitTurns(verses, names).map((turn, index) => (

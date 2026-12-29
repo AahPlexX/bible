@@ -6,7 +6,7 @@ import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { downloadFile, downloadRecords, importFile } from '../sync/backup'
 import { ownDevices } from '../sync/channel'
-import { CATEGORIES, readableDocument, selectRecords } from './export'
+import { CATEGORIES, readableDocument, selectRecords, VerseUnavailable } from './export'
 
 export function ArchiveSection() {
   const { translation } = useSettings()
@@ -21,15 +21,17 @@ export function ArchiveSection() {
     try {
       const text = await readableDocument(selected(), translation)
       downloadFile(text, 'bible-archive.md', 'text/markdown')
-    } catch {
-      notify('Some verse text is not available offline. Reconnect and try again.')
+    } catch (error) {
+      notify(
+        error instanceof VerseUnavailable
+          ? 'Some verse text is not available offline. Reconnect and try again.'
+          : 'The readable copy could not be made.',
+      )
     }
   }
 
   const restore = async (file?: File) => {
-    if (!file) return
-    const count = await importFile(file, ownDevices)
-    notify(count ? `Merged ${count} items` : 'That file is not a Bible backup.')
+    if (file) await importFile(file, ownDevices)
   }
 
   return (

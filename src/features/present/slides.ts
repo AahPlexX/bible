@@ -15,7 +15,8 @@ export type QueueItem = { ref: string } | { title: string }
 
 export function queueFromLesson(lesson: RecordOf<'lesson'>): QueueItem[] {
   return lesson.blocks.flatMap((block): QueueItem[] => {
-    if (block.type === 'passage' && block.ref) return [{ ref: block.ref }]
+    if (block.type === 'passage' && block.ref)
+      return decodeRef(block.ref) ? [{ ref: block.ref }] : []
     if (block.type === 'point' || !block.text.trim()) return []
     return [{ title: block.text }]
   })

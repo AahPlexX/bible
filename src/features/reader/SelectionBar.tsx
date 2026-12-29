@@ -32,6 +32,7 @@ import { toggleBookmark } from '../annotate/bookmarks'
 import { usePlayer } from '../audio/player'
 import { newCard } from '../memorize/schedule'
 import { useTabs } from '../tabs/store'
+import { clearSpan } from './clearSpan'
 import { HIGHLIGHT_CLASS } from './VerseText'
 
 export function SelectionBar() {
@@ -50,10 +51,17 @@ export function SelectionBar() {
     (item) => item.book === book && item.chapter === chapter && item.from <= to && item.to >= from,
   )
 
-  const highlight = (color: HighlightColor, label: string) => {
+  /** Clears the selected verses from overlapping highlights, keeping the parts outside them. */
+  const clear = () => {
     const { save, remove } = useLibrary.getState()
-    remove(...overlapping.map((item) => item.id))
-    save({ kind: 'highlight', book, chapter, from, to, color, label, phrase })
+    const { keep, drop } = clearSpan(overlapping, from, to)
+    for (const draft of keep) save(draft)
+    remove(...drop)
+  }
+
+  const highlight = (color: HighlightColor, label: string) => {
+    clear()
+    useLibrary.getState().save({ kind: 'highlight', book, chapter, from, to, color, label, phrase })
     window.getSelection()?.removeAllRanges()
     select(null)
   }
@@ -95,12 +103,7 @@ export function SelectionBar() {
           >
             <HighlightMenu onPick={highlight} />
             {overlapping.length > 0 && (
-              <Button
-                className="mt-2 w-full"
-                onClick={done(() =>
-                  useLibrary.getState().remove(...overlapping.map((item) => item.id)),
-                )}
-              >
+              <Button className="mt-2 w-full" onClick={done(clear)}>
                 Remove highlight
               </Button>
             )}
@@ -148,8 +151,14 @@ export function SelectionBar() {
             'Memorize',
             <Brain aria-hidden="true" className={size} />,
             done(() => {
-              useLibrary.getState().save(newCard(encodeRef(ref), translation))
-              notify('Added to your memory verses')
+              const card = newCard(encodeRef(ref), translation)
+              const existing = useLibrary.getState().records[card.id!]
+              // A verse already in memory keeps its review schedule; a removed one starts afresh.
+              if (existing && !existing.deleted) notify('Already in your memory verses')
+              else {
+                useLibrary.getState().save(card)
+                notify('Added to your memory verses')
+              }
             }),
           )}
           {action('Dictate', <Mic aria-hidden="true" className={size} />, () =>

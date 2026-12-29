@@ -2,9 +2,10 @@ import { useMemo } from 'react'
 import { del, get, set } from 'idb-keyval'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { AUTHORED_KINDS, HISTORY_LIMIT } from './constants'
 import { mergeRecords } from './merge'
+import { isShareable, type Kind, type LibraryRecord, type RecordOf, type Records } from './records'
 import { useUi } from './ui'
-import type { Kind, LibraryRecord, RecordOf, Records } from './records'
 
 /** A record as written by features; id and timestamp are filled in on save. */
 export type Draft<R extends LibraryRecord = LibraryRecord> = R extends LibraryRecord
@@ -14,6 +15,8 @@ export type Draft<R extends LibraryRecord = LibraryRecord> = R extends LibraryRe
 interface Library {
   records: Records
   save: (draft: Draft) => string
+  /** Several saves written as one change, so a bulk operation serialises the library once. */
+  saveAll: (drafts: Draft[]) => string[]
   remove: (...ids: string[]) => void
   merge: (incoming: LibraryRecord[]) => void
 }
@@ -22,30 +25,75 @@ export const newId = () => crypto.randomUUID()
 
 export const LIBRARY_KEY = 'bible-library'
 
+/** What a deleted record keeps is its id, kind and timestamps. Its words are blanked. */
+// shortcut: tombstones saved before this change keep their words; a one-time pass over the library would blank them.
+const WORDLESS = {
+  text: '',
+  intro: '',
+  note: '',
+  prompt: '',
+  label: '',
+  title: '',
+  description: '',
+  name: '',
+  ref: '',
+  secret: 'deleted',
+  blocks: [],
+  lines: [],
+  days: [],
+  followUps: [],
+  refs: [],
+  value: {},
+}
+
+const wordless = (record: LibraryRecord) =>
+  Object.fromEntries(Object.entries(WORDLESS).filter(([key]) => key in record))
+
+/** Stamps when who-can-see-it last changed, so re-saving an old copy cannot undo a choice. */
+function stampVisibility(record: LibraryRecord, previous?: LibraryRecord) {
+  if (!isShareable(record)) return
+  const before = previous && isShareable(previous) ? previous : undefined
+  const unchanged = JSON.stringify(record.visibility) === JSON.stringify(before?.visibility)
+  record.visibilityAt = unchanged ? before?.visibilityAt : record.updatedAt
+}
+
 export const useLibrary = create<Library>()(
   persist(
-    (setState, getState) => ({
-      records: {},
-      save: (draft) => {
-        const id = draft.id ?? newId()
-        const previous = getState().records[id]
-        // Strictly increasing per record, even if two saves share a millisecond.
-        const updatedAt = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1)
-        const createdAt = previous?.createdAt ?? draft.createdAt ?? updatedAt
-        const record = { ...draft, id, createdAt, updatedAt } as LibraryRecord
-        if (record.kind === 'note' && previous?.kind === 'note')
-          record.history = [...previous.history, previous.updatedAt].slice(-30)
-        setState({ records: { ...getState().records, [id]: record } })
-        return id
-      },
-      remove: (...ids) => {
-        for (const id of ids) {
-          const record = getState().records[id]
-          if (record) getState().save({ ...record, deleted: true })
-        }
-      },
-      merge: (incoming) => setState({ records: mergeRecords(getState().records, incoming) }),
-    }),
+    (setState, getState) => {
+      const saveAll = (drafts: Draft[]) => {
+        if (!drafts.length) return []
+        const records = { ...getState().records }
+        const ids = drafts.map((draft) => {
+          const id = draft.id ?? newId()
+          const previous = Object.hasOwn(records, id) ? records[id] : undefined
+          // Strictly increasing per record, even if two saves share a millisecond.
+          const updatedAt = Math.max(Date.now(), (previous?.updatedAt ?? 0) + 1)
+          const createdAt = previous?.createdAt ?? draft.createdAt ?? updatedAt
+          const record = { ...draft, id, createdAt, updatedAt } as LibraryRecord
+          if (previous?.kind === record.kind && AUTHORED_KINDS.has(record.kind))
+            record.history = [...(previous.history ?? []), previous.updatedAt].slice(-HISTORY_LIMIT)
+          stampVisibility(record, previous)
+          records[id] = record
+          return id
+        })
+        setState({ records })
+        return ids
+      }
+      return {
+        records: {},
+        save: (draft) => saveAll([draft])[0],
+        saveAll,
+        remove: (...ids) => {
+          const { records } = getState()
+          saveAll(
+            ids
+              .filter((id) => Object.hasOwn(records, id))
+              .map((id) => ({ ...records[id], ...wordless(records[id]), deleted: true }) as Draft),
+          )
+        },
+        merge: (incoming) => setState({ records: mergeRecords(getState().records, incoming) }),
+      }
+    },
     {
       name: LIBRARY_KEY,
       onRehydrateStorage: () => (_state, error) => {
@@ -65,6 +113,12 @@ export const useLibrary = create<Library>()(
     },
   ),
 )
+
+// Leaving while the latest change is unsaved would lose it, so the browser asks first.
+if (typeof window !== 'undefined')
+  window.addEventListener('beforeunload', (event) => {
+    if (useUi.getState().storageError === 'write') event.preventDefault()
+  })
 
 /** Removes records and offers to bring them back, in place of asking first. */
 export function removeWithUndo(message: string, ...ids: string[]) {

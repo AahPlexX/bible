@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Download, Trash2 } from 'lucide-react'
+import { Check, Download, Trash2, RefreshCw } from 'lucide-react'
 import { useRecords } from '../../state/library'
 import { useSettings } from '../../state/settings'
 import { useUi } from '../../state/ui'
@@ -7,12 +7,21 @@ import { Button, IconButton } from '../../ui/Button'
 import { useAllPlans } from '../plans/allPlans'
 import { isSaved, PACKS, planPack, removePack, savePack, type Pack } from './packs'
 
+const countVoices = () =>
+  (window.speechSynthesis?.getVoices() ?? []).filter((voice) => voice.localService).length
+
 export function OfflineSection() {
   const plans = useRecords('plan')
   const { translation } = useSettings()
   const active = useAllPlans().filter((plan) => plans.some((record) => record.planId === plan.id))
   const packs = [...PACKS, ...active.map((plan) => planPack(plan, translation))]
-  const voices = window.speechSynthesis?.getVoices().filter((voice) => voice.localService).length
+  // Voices load after the page, so the count has to follow the voiceschanged event.
+  const [voices, setVoices] = useState(countVoices)
+  useEffect(() => {
+    const update = () => setVoices(countVoices())
+    window.speechSynthesis?.addEventListener('voiceschanged', update)
+    return () => window.speechSynthesis?.removeEventListener('voiceschanged', update)
+  }, [])
 
   return (
     <section className="card" aria-labelledby="offline-heading">
@@ -50,11 +59,12 @@ function PackRow({ pack }: { pack: Pack }) {
     void isSaved(pack).then(setSaved)
   }, [pack])
 
-  const save = async () => {
+  const save = async (refresh = false) => {
     setDone(0)
     try {
-      await savePack(pack, setDone)
+      await savePack(pack, setDone, refresh)
       setSaved(true)
+      if (refresh) useUi.getState().notify(`${pack.name} is up to date`)
     } catch {
       useUi.getState().notify('The download stopped. Check your connection and try again.')
     }
@@ -81,6 +91,13 @@ function PackRow({ pack }: { pack: Pack }) {
             <Check aria-hidden="true" className="size-4" /> Saved
           </span>
           <IconButton
+            label={`Update ${pack.name}`}
+            disabled={done !== undefined}
+            onClick={() => void save(true)}
+          >
+            <RefreshCw aria-hidden="true" className="size-4" />
+          </IconButton>
+          <IconButton
             label={`Remove ${pack.name}`}
             onClick={() => void removePack(pack).then(() => setSaved(false))}
           >
@@ -88,7 +105,11 @@ function PackRow({ pack }: { pack: Pack }) {
           </IconButton>
         </>
       ) : (
-        <Button onClick={save} disabled={done !== undefined} aria-label={`Save ${pack.name}`}>
+        <Button
+          onClick={() => void save()}
+          disabled={done !== undefined}
+          aria-label={`Save ${pack.name}`}
+        >
           <Download aria-hidden="true" className="size-4" /> Save
         </Button>
       )}

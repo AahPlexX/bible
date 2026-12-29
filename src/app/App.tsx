@@ -10,7 +10,7 @@ import { deviceId } from '../features/sync/position'
 import { recordsOf, useLibrary } from '../state/library'
 import { watchOtherTabs } from '../state/otherTabs'
 import { useUi } from '../state/ui'
-import { ButtonLink } from '../ui/Button'
+import { Button } from '../ui/Button'
 import { Status } from '../ui/controls'
 import { AppShell } from './AppShell'
 import { useTheme } from './useTheme'
@@ -29,9 +29,10 @@ function Problem() {
       <p role="alert">
         This page could not load. If you are offline, it may not be saved on this device yet.
       </p>
-      <ButtonLink to="/" reloadDocument>
+      {/* A full load: a #/ link only changes the hash, so stale code would keep running. */}
+      <Button onClick={() => window.location.replace(import.meta.env.BASE_URL)}>
         Back to the home page
-      </ButtonLink>
+      </Button>
     </div>
   )
 }
@@ -205,7 +206,11 @@ export function App() {
 
   useEffect(() => {
     if (!hydrated) return
-    void import('../features/sync/pairing').then(({ resumePairing }) => resumePairing())
+    // Asks the browser to keep saved notes and highlights when space runs low.
+    void navigator.storage?.persist?.()
+    void import('../features/sync/pairing')
+      .then(({ resumePairing }) => resumePairing())
+      .catch(console.error)
     const stopFollowingTabs = watchOtherTabs()
     const stopSharing = watchShared()
     const stopReminding = watchReminders()

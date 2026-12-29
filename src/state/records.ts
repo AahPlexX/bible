@@ -4,18 +4,33 @@
  * The schemas also validate data arriving from files, links and peers.
  */
 import { z } from 'zod'
-import { HIGHLIGHT_COLORS, PRAYER_KINDS, RELATIONS } from './constants'
+import { HIGHLIGHT_COLORS, HISTORY_LIMIT, PRAYER_KINDS, RELATIONS } from './constants'
 
+const DAY = 86_400_000
 const text = z.string().max(20_000)
 const shortText = z.string().max(200)
-const id = z.string().min(1).max(200)
+// "__proto__" would replace the prototype of the records map instead of adding a record.
+const id = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine((value) => value !== '__proto__')
 const count = z.number().int().nonnegative()
+/** A clock running far ahead must not let its edits win every merge. */
+const timestamp = count.transform((time) => Math.min(time, Date.now() + DAY))
+/** A real calendar date written YYYY-MM-DD; anything else breaks a schedule. */
+const calendarDate = z.string().refine((value) => {
+  const date = new Date(`${value}T12:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+})
 
 const base = {
   id,
-  createdAt: count.optional(),
-  updatedAt: count,
+  createdAt: timestamp.optional(),
+  updatedAt: timestamp,
   deleted: z.boolean().optional(),
+  /** Earlier timestamps of a record the visitor writes by hand. */
+  history: z.array(count).max(HISTORY_LIMIT).optional(),
 }
 
 /** Who may see an item. Absent means private. */
@@ -24,6 +39,20 @@ const visibility = z.union([
   z.object({ to: z.literal('link') }),
 ])
 export type Visibility = z.infer<typeof visibility> | undefined
+/** When the choice of visibility was last made, so a stale copy cannot undo it. */
+const sharing = { visibility: visibility.optional(), visibilityAt: timestamp.optional() }
+
+/** Settings that reach a calendar file or other members are checked; the rest pass through. */
+export const settingsValue = z.looseObject({
+  // A group receives the name as an author, which has the same limit as any other author.
+  displayName: shortText.catch(''),
+  reminderDays: z.array(z.number().int().min(0).max(6)).max(7).catch([]),
+  reminderTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .catch('07:00'),
+  reminderPausedUntil: z.union([z.literal(''), calendarDate]).catch(''),
+})
 
 const lessonBlock = z.object({
   id,
@@ -63,9 +92,9 @@ export const recordSchema = z.discriminatedUnion('kind', [
     kind: z.literal('note'),
     text,
     prompt: shortText.optional(),
-    visibility: visibility.optional(),
+    ...sharing,
     /** Earlier timestamps of this note, used to detect edits made in parallel. */
-    history: z.array(count).max(30),
+    history: z.array(count).max(HISTORY_LIMIT),
   }),
   z.object({
     ...base,
@@ -80,13 +109,13 @@ export const recordSchema = z.discriminatedUnion('kind', [
     kind: z.literal('collection'),
     name: shortText,
     intro: text.optional(),
-    visibility: visibility.optional(),
+    ...sharing,
   }),
   z.object({
     ...base,
     kind: z.literal('plan'),
     planId: id,
-    startDate: shortText,
+    startDate: calendarDate,
     daysPerWeek: z.number().int().min(1).max(7),
   }),
   z.object({ ...base, kind: z.literal('planDone'), planId: id, day: count }),
@@ -101,14 +130,14 @@ export const recordSchema = z.discriminatedUnion('kind', [
     stage: count,
   }),
   z.object({ ...base, kind: z.literal('position'), ref: shortText, device: id }),
-  z.object({ ...base, kind: z.literal('settings'), value: z.record(shortText, z.unknown()) }),
+  z.object({ ...base, kind: z.literal('settings'), value: settingsValue }),
   z.object({
     ...base,
     kind: z.literal('group'),
     name: shortText,
     secret: id,
     planId: id,
-    startDate: shortText,
+    startDate: calendarDate,
     /** Read quietly: others do not see this member's checkmarks. */
     quiet: z.boolean().optional(),
   }),
@@ -204,6 +233,12 @@ export type LibraryRecord = z.infer<typeof recordSchema>
 export type Kind = LibraryRecord['kind']
 export type RecordOf<K extends Kind> = Extract<LibraryRecord, { kind: K }>
 export type Records = Record<string, LibraryRecord>
+
+/** Notes and collections are the two kinds that can be shared with a group or by link. */
+export const isShareable = (
+  record: LibraryRecord,
+): record is RecordOf<'note'> | RecordOf<'collection'> =>
+  record.kind === 'note' || record.kind === 'collection'
 
 /** Parses untrusted input, keeping only well-formed records. */
 export function parseRecords(input: unknown): LibraryRecord[] {

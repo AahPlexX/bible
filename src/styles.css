@@ -17,6 +17,7 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-hl-yellow: var(--hl-yellow);
@@ -40,6 +41,8 @@
     --ink: #1f1d1a;
     --muted: #625d54;
     --line: #e3dfd5;
+    /* Borders that identify a control: at least 3:1 against the surfaces it sits on. */
+    --control: #857f71;
     --accent: #7a3e12;
     --on-accent: #ffffff;
     --hl-yellow: #fdeb8a;
@@ -56,6 +59,7 @@
     --ink: #38301f;
     --muted: #665940;
     --line: #d9c9a3;
+    --control: #736a55;
     --accent: #7c3a0c;
   }
 
@@ -67,6 +71,7 @@
     --ink: #ddd9d0;
     --muted: #a6a196;
     --line: #373a41;
+    --control: #858a93;
     --accent: #e8ae72;
     --on-accent: #24160a;
     --hl-yellow: #5c4f12;
@@ -84,6 +89,7 @@
     --ink: #ffffff;
     --muted: #e6e6e6;
     --line: #8a8a8a;
+    --control: #8a8a8a;
     --accent: #ffd400;
     --on-accent: #000000;
     --hl-yellow: #5a4a00;
@@ -136,7 +142,7 @@
 
 @layer components {
   .field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink;
+    @apply min-h-11 w-full rounded-lg border border-control bg-surface px-3 py-2 text-base text-ink;
   }
 
   .card {
@@ -174,5 +180,6 @@
     --ink: #000;
     --muted: #333;
     --line: #999;
+    --control: #767676;
   }
 }

@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand'
 import { decodeRef, encodeRef, type Ref } from '../../bible/reference'
+import { useUi } from '../../state/ui'
 
 const APP_ID = 'aahplexx-bible-live'
 
@@ -39,6 +40,8 @@ let latest: Message = { position: '', spotlight: '', words: '' }
 
 /** Ignores anything that is not a well-formed host update. */
 export function readMessage(payload: string) {
+  // A host update is a few hundred characters at most.
+  if (payload.length > 10_000) return undefined
   try {
     const { position, spotlight, words } = JSON.parse(payload) as Partial<Message>
     const pointed = decodeRef(String(spotlight ?? ''))
@@ -90,7 +93,13 @@ export const useLive = create<Live>()((set, get) => ({
     get().leave()
     latest = { position: '', spotlight: '', words: '' }
     set({ code, hosting })
-    void open(code, hosting, () => get().code === code)
+    open(code, hosting, () => get().code === code).catch(() => {
+      if (get().code !== code) return
+      get().leave()
+      useUi
+        .getState()
+        .notify('The live reading could not start. Check your connection and try again.')
+    })
   },
   leave: () => {
     close?.()

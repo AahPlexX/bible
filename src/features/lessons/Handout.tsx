@@ -40,8 +40,12 @@ export function Handout({ lesson }: { lesson: RecordOf<'lesson'> }) {
       await navigator.share({ title: lesson.title, text: asText }).catch(() => undefined)
       return
     }
-    await navigator.clipboard.writeText(asText)
-    useUi.getState().notify('Handout copied')
+    try {
+      await navigator.clipboard.writeText(asText)
+      useUi.getState().notify('Handout copied')
+    } catch {
+      useUi.getState().notify('Copying failed. Try Print or save as PDF instead.')
+    }
   }
 
   const blocks: PrintBlock[] = [

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { geoDistance, geoMercator, geoPath } from 'd3-geo'
 import { select } from 'd3-selection'
 import { zoom as d3Zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
-import { Minus, Plus } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus } from 'lucide-react'
 import type { Geography } from '../../bible/data'
 import type { Place } from '../../bible/types'
 import { REGIONS, type Journey, type LonLat } from '../../content/geography'
@@ -11,6 +11,8 @@ import { IconButton } from '../../ui/Button'
 const WIDTH = 800
 const HEIGHT = 600
 const EARTH_KM = 6371
+/** How far one pan button moves the map, in view units. */
+const PAN = 120
 
 const projection = geoMercator()
   .center([35.5, 33])
@@ -52,12 +54,16 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
   const behaviour = useRef<ZoomBehavior<SVGSVGElement, unknown>>(null)
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity)
 
-  // Country shapes are large; project them once.
+  // Country shapes are large; project them, and find their label points, once.
   const shapes = useMemo(
     () => ({
       land: geography.countries.features.map((feature) => path(feature) ?? ''),
       lakes: path(geography.lakes) ?? '',
       rivers: path(geography.rivers) ?? '',
+      names: geography.countries.features.map((feature) => ({
+        name: feature.properties?.name,
+        at: path.centroid(feature),
+      })),
     }),
     [geography],
   )
@@ -92,6 +98,7 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
   }, [focus, journey, places])
 
   const zoomBy = (factor: number) => behaviour.current!.scaleBy(select(svg.current!), factor)
+  const panBy = (x: number, y: number) => behaviour.current!.translateBy(select(svg.current!), x, y)
   const unit = 1 / transform.k
   const route = journey?.stops.map(([, lon, lat]) => project([lon, lat]))
   const labelled = readableLabels(places, focus, transform.k)
@@ -117,21 +124,18 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
           <path d={shapes.lakes} className="fill-hl-blue" />
           <path d={shapes.rivers} className="fill-none stroke-accent/40" strokeWidth={1.2 * unit} />
           {modern &&
-            geography.countries.features.map((feature, index) => {
-              const [x, y] = path.centroid(feature)
-              return (
-                <text
-                  key={index}
-                  x={x}
-                  y={y}
-                  fontSize={11 * unit}
-                  textAnchor="middle"
-                  className="fill-muted uppercase"
-                >
-                  {feature.properties?.name}
-                </text>
-              )
-            })}
+            shapes.names.map(({ name, at: [x, y] }, index) => (
+              <text
+                key={index}
+                x={x}
+                y={y}
+                fontSize={11 * unit}
+                textAnchor="middle"
+                className="fill-muted uppercase"
+              >
+                {name}
+              </text>
+            ))}
           {ancient &&
             REGIONS.map((region) => {
               const points = region.outline.map(project)
@@ -205,6 +209,20 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
           })}
         </g>
       </svg>
+      <div className="absolute bottom-2 left-2 flex rounded-lg bg-surface shadow">
+        <IconButton label="Pan left" onClick={() => panBy(PAN, 0)}>
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </IconButton>
+        <IconButton label="Pan up" onClick={() => panBy(0, PAN)}>
+          <ArrowUp aria-hidden="true" className="size-5" />
+        </IconButton>
+        <IconButton label="Pan down" onClick={() => panBy(0, -PAN)}>
+          <ArrowDown aria-hidden="true" className="size-5" />
+        </IconButton>
+        <IconButton label="Pan right" onClick={() => panBy(-PAN, 0)}>
+          <ArrowRight aria-hidden="true" className="size-5" />
+        </IconButton>
+      </div>
       <div className="absolute right-2 bottom-2 flex rounded-lg bg-surface shadow">
         <IconButton label="Zoom in" onClick={() => zoomBy(1.6)}>
           <Plus aria-hidden="true" className="size-5" />

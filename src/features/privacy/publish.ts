@@ -4,7 +4,7 @@
  */
 import { decodeRef, formatRef } from '../../bible/reference'
 import { recordsOf, useLibrary, type Draft } from '../../state/library'
-import type { RecordOf, Records } from '../../state/records'
+import { recordSchema, type RecordOf, type Records } from '../../state/records'
 import { getSettings } from '../../state/settings'
 
 export type Shareable = RecordOf<'note'> | RecordOf<'collection'>
@@ -27,8 +27,27 @@ function copyOf(item: Shareable, records: Records) {
   return { ref: '', text: [item.name, item.intro, passages.join('; ')].filter(Boolean).join('\n') }
 }
 
-/** The shared copies that should exist for this device's items, and those to withdraw. */
-export function planCopies(records: Records, author: string) {
+/** Whether a group copy of this item is within the limits members enforce on receipt. */
+export function fitsGroup(item: Shareable, records: Records): boolean {
+  return recordSchema.safeParse({
+    id: 'shared:check',
+    kind: 'shared',
+    groupId: 'check',
+    author: 'check',
+    updatedAt: 0,
+    ...copyOf(item, records),
+  }).success
+}
+
+/**
+ * The shared copies that should exist for this device's items, and those to withdraw.
+ * `isLive` says whether a group is still one this device belongs to.
+ */
+export function planCopies(
+  records: Records,
+  author: string,
+  isLive: (groupId: string) => boolean = () => true,
+) {
   const save: Draft[] = []
   const remove: string[] = []
   const wanted = new Set<string>()
@@ -38,7 +57,9 @@ export function planCopies(records: Records, author: string) {
 
   for (const item of items) {
     if (item.deleted || item.visibility?.to !== 'group') continue
-    const id = sharedId(item.visibility.groupId, item.id)
+    const { groupId } = item.visibility
+    if (!isLive(groupId) || !fitsGroup(item, records)) continue
+    const id = sharedId(groupId, item.id)
     wanted.add(id)
     const copy = copyOf(item, records)
     const existing = records[id]
@@ -47,8 +68,15 @@ export function planCopies(records: Records, author: string) {
       !existing.deleted &&
       existing.text === copy.text &&
       existing.ref === copy.ref
+    // Members accept changes only from the author who first shared the item, so keep that name.
     if (!current)
-      save.push({ id, kind: 'shared', groupId: item.visibility.groupId, author, ...copy })
+      save.push({
+        id,
+        kind: 'shared',
+        groupId,
+        author: existing?.kind === 'shared' ? existing.author : author,
+        ...copy,
+      })
   }
 
   const ownIds = new Set(items.map((item) => item.id))
@@ -60,9 +88,11 @@ export function planCopies(records: Records, author: string) {
 }
 
 function publish() {
-  const { records, save, remove } = useLibrary.getState()
-  const plan = planCopies(records, getSettings().displayName || 'A member')
-  plan.save.forEach(save)
+  const { records, saveAll, remove } = useLibrary.getState()
+  const isLive = (groupId: string) =>
+    records[groupId]?.kind === 'group' && !records[groupId].deleted
+  const plan = planCopies(records, getSettings().displayName || 'A member', isLive)
+  if (plan.save.length) saveAll(plan.save)
   if (plan.remove.length) remove(...plan.remove)
 }
 

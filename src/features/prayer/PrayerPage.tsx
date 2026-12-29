@@ -1,5 +1,5 @@
 /** A private prayer journal, kept apart from study notes. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Sparkles, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { decodeRef, encodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
@@ -10,6 +10,7 @@ import { useUi } from '../../state/ui'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
 import { Choices, Empty } from '../../ui/controls'
 import { appendSpoken, Dictation } from '../../ui/Dictation'
+import { useDraft } from '../../ui/useDraft'
 import { Excerpt } from '../study/Excerpt'
 
 type Category = (typeof PRAYER_KINDS)[number]
@@ -30,7 +31,7 @@ export function PrayerPage() {
   return (
     <div className="page space-y-4">
       <h1 className="page-title">Prayer journal</h1>
-      <NewEntry key={params.get('ref')} initial={attached ? [encodeRef(attached)] : []} />
+      <NewEntry attached={attached && encodeRef(attached)} />
       {!entries.length && <Empty>What you write here stays on your device.</Empty>}
       {entries.map((entry) => (
         <Entry key={entry.id} entry={entry} />
@@ -39,13 +40,29 @@ export function PrayerPage() {
   )
 }
 
-function NewEntry({ initial }: { initial: string[] }) {
+function NewEntry({ attached }: { attached?: string }) {
   const [category, setCategory] = useState<Category>('prayer')
-  const [text, setText] = useState('')
-  const [refs, setRefs] = useState(initial)
+  // Kept for this tab, so leaving the page or following a link does not lose the entry.
+  const [text, setDraft] = useDraft('prayer', '')
+  const [refsJson, setRefsJson] = useDraft('prayer-refs', '[]')
+  const refs: string[] = JSON.parse(refsJson)
+  const setRefs = (next: string[]) => setRefsJson(JSON.stringify(next))
+  // Dictated phrases can arrive before a re-render, so each one appends to the latest text.
+  const latest = useRef(text)
+  const setText = (next: string) => {
+    latest.current = next
+    setDraft(next)
+  }
+  // A passage arriving in the URL joins the entry once; removing it afterwards sticks.
+  const [seen, setSeen] = useState<string>()
+  if (attached !== seen) {
+    setSeen(attached)
+    if (attached && !refs.includes(attached)) setRefs([...refs, attached])
+  }
 
   const save = () => {
     useLibrary.getState().save({ kind: 'prayer', category, text: text.trim(), refs, followUps: [] })
+    // Setting the blank values both resets the form and clears the kept draft.
     setText('')
     setRefs([])
     useUi.getState().notify('Kept in your journal')
@@ -69,7 +86,7 @@ function NewEntry({ initial }: { initial: string[] }) {
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <Dictation onText={(spoken) => setText((current) => appendSpoken(current, spoken))} />
+      <Dictation onText={(spoken) => setText(appendSpoken(latest.current, spoken))} />
       <AttachPassage refs={refs} onChange={setRefs} />
       <Button type="submit" variant="solid" disabled={!text.trim()}>
         Keep this entry
@@ -81,7 +98,9 @@ function NewEntry({ initial }: { initial: string[] }) {
 /** Verses chosen to sit alongside an entry, typed or picked from bookmarks. */
 function AttachPassage({ refs, onChange }: { refs: string[]; onChange: (refs: string[]) => void }) {
   const [typed, setTyped] = useState('')
-  const bookmarks = [...new Set(useRecords('bookmark').map((bookmark) => bookmark.ref))]
+  const bookmarks = [...new Set(useRecords('bookmark').map((bookmark) => bookmark.ref))].filter(
+    (ref) => decodeRef(ref),
+  )
 
   const add = (ref: string) => {
     if (!refs.includes(ref)) onChange([...refs, ref])
@@ -168,7 +187,7 @@ function Entry({ entry }: { entry: RecordOf<'prayer'> }) {
           {LABELS[entry.category]} · {written}
         </p>
         <IconButton
-          label="Delete entry"
+          label={`Delete entry from ${written}`}
           onClick={() => window.confirm('Delete this entry?') && remove(entry.id)}
         >
           <Trash2 aria-hidden="true" className="size-4" />

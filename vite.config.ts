@@ -30,16 +30,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The app shell is precached; Bible data is cached as it is used or saved.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The app shell and Latin fonts are precached; other fonts and Bible data cache on use.
+        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*-latin*.woff2'],
         globIgnores: ['data/**'],
         // Lets a tapped reading reminder open the right place.
         importScripts: ['notification.js'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith(`${'/bible/'}data/`),
+            // Built here: the worker cannot see `base`, and workbox matches the whole URL.
+            urlPattern: new RegExp(`^https?://[^/]+${base}data/[^?]*$`),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'bible-data', cacheableResponse: { statuses: [200] } },
+          },
+          {
+            urlPattern: /\.woff2$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'bible-fonts', cacheableResponse: { statuses: [200] } },
           },
         ],
       },

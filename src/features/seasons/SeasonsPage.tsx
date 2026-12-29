@@ -1,9 +1,9 @@
 /** Today's seasonal reading and personal dates. Nothing here touches reading plans. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { decodeRef, encodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
 import { SEASONS, seasonOn, todaysPassage, type Season } from '../../content/seasons'
-import { useLibrary, useRecords } from '../../state/library'
+import { removeWithUndo, useLibrary, useRecords } from '../../state/library'
 import { useUi } from '../../state/ui'
 import { Button, ButtonLink, IconButton } from '../../ui/Button'
 import { Excerpt } from '../study/Excerpt'
@@ -12,7 +12,12 @@ const shortDate = (date: Date) =>
   date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 export function SeasonsPage() {
-  const [today] = useState(() => new Date())
+  const [today, setToday] = useState(() => new Date())
+  // Checked each minute, so a page left open follows midnight.
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const current = seasonOn(today)
 
   return (
@@ -73,7 +78,9 @@ function Today({ season, today }: { season: Season; today: Date }) {
 }
 
 function Milestones() {
-  const milestones = useRecords('milestone').sort((a, b) => a.month - b.month || a.day - b.day)
+  const milestones = useRecords('milestone')
+    .filter((item) => decodeRef(item.ref))
+    .sort((a, b) => a.month - b.month || a.day - b.day)
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [passage, setPassage] = useState('')
@@ -110,7 +117,7 @@ function Milestones() {
               <ButtonLink to={readerPath(ref)}>{formatRef(ref)}</ButtonLink>
               <IconButton
                 label={`Remove ${item.name}`}
-                onClick={() => useLibrary.getState().remove(item.id)}
+                onClick={() => removeWithUndo(`Removed ${item.name}`, item.id)}
               >
                 <Trash2 aria-hidden="true" className="size-4" />
               </IconButton>

@@ -15,18 +15,24 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** The calendar date of reading number `index` (0-based) counting from `start`. */
+/**
+ * The calendar date of reading number `index` (0-based) counting from `start`, or ''
+ * when `start` is not a real date.
+ */
 export function dateOfReading(start: string, daysPerWeek: number, index: number): string {
   const date = new Date(`${start}T12:00:00`)
-  const allowed = WEEKDAYS[daysPerWeek]
+  const allowed = WEEKDAYS[daysPerWeek] ?? []
+  if (Number.isNaN(date.getTime())) return ''
   let remaining = index
-  for (;;) {
+  // Every week has a reading day, so the search ends within seven days of each reading.
+  for (let day = 0; day <= 7 * (index + 1); day++) {
     if (allowed.includes(date.getDay())) {
       if (remaining === 0) return toIsoDate(date)
       remaining--
     }
     date.setDate(date.getDate() + 1)
   }
+  return ''
 }
 
 /**

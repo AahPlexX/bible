@@ -16,9 +16,11 @@ export function QuestionThread({ question }: { question: RecordOf<'question'> })
     .filter((answer) => answer.questionId === question.id)
     .sort((a, b) => a.updatedAt - b.updatedAt)
   const viewpoints = [...new Set(answers.map((answer) => answer.viewpoint))]
+  const ref = decodeRef(question.ref)
+  // A question from a member that names a verse this app cannot read is not shown.
+  if (!ref) return null
 
   const keep = (answer: RecordOf<'answer'>) => {
-    const ref = decodeRef(question.ref)!
     useLibrary.getState().save({
       kind: 'note',
       book: ref.book,
@@ -34,12 +36,12 @@ export function QuestionThread({ question }: { question: RecordOf<'question'> })
   return (
     <article className="card space-y-3">
       <p className="text-sm text-muted">
-        {question.author} asked about {formatRef(decodeRef(question.ref)!)}
+        {question.author} asked about {formatRef(ref)}
       </p>
       <p className="font-semibold wrap-break-word">{question.text}</p>
       {viewpoints.map((viewpoint) => (
         <section key={viewpoint} aria-label={viewpoint}>
-          <h4 className="text-xs font-bold text-muted uppercase">{viewpoint}</h4>
+          <h3 className="text-xs font-bold text-muted uppercase">{viewpoint}</h3>
           {answers
             .filter((answer) => answer.viewpoint === viewpoint)
             .map((answer) => (

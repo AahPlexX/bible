@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, Share2, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { decodeRef, formatRef, readerPath } from '../../bible/reference'
-import { useLibrary, useRecords } from '../../state/library'
+import { removeWithUndo, useLibrary, useRecords } from '../../state/library'
 import type { RecordOf } from '../../state/records'
 import { useUi } from '../../state/ui'
 import { Button, IconButton } from '../../ui/Button'
@@ -127,7 +127,7 @@ function Item({
   previous?: RecordOf<'bookmark'>
   next?: RecordOf<'bookmark'>
 }) {
-  const { save, remove } = useLibrary.getState()
+  const { save } = useLibrary.getState()
   const ref = decodeRef(bookmark.ref)
   if (!ref) return null
   const inCollection = collections.some((item) => item.id === bookmark.collectionId)
@@ -157,21 +157,27 @@ function Item({
           ))}
         </select>
       </label>
+      {/* aria-disabled keeps focus on the button after the move that disables it. */}
       <IconButton
         label={`Move ${formatRef(ref)} up`}
-        disabled={!previous}
-        onClick={() => swap(previous!)}
+        aria-disabled={!previous}
+        className="aria-disabled:opacity-40"
+        onClick={() => previous && swap(previous)}
       >
         <ArrowUp aria-hidden="true" className="size-4" />
       </IconButton>
       <IconButton
         label={`Move ${formatRef(ref)} down`}
-        disabled={!next}
-        onClick={() => swap(next!)}
+        aria-disabled={!next}
+        className="aria-disabled:opacity-40"
+        onClick={() => next && swap(next)}
       >
         <ArrowDown aria-hidden="true" className="size-4" />
       </IconButton>
-      <IconButton label={`Remove ${formatRef(ref)}`} onClick={() => remove(bookmark.id)}>
+      <IconButton
+        label={`Remove ${formatRef(ref)}`}
+        onClick={() => removeWithUndo(`Removed bookmark on ${formatRef(ref)}`, bookmark.id)}
+      >
         <Trash2 aria-hidden="true" className="size-4" />
       </IconButton>
       {inCollection && (

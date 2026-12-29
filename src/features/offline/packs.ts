@@ -76,25 +76,34 @@ export async function isSaved(pack: Pack): Promise<boolean> {
   return found.every(Boolean)
 }
 
-export async function savePack(pack: Pack, onProgress: (done: number) => void) {
+/** `refresh` fetches every file again, to pick up corrections to a pack already saved. */
+export async function savePack(pack: Pack, onProgress: (done: number) => void, refresh = false) {
   const cache = await caches.open(DATA_CACHE)
   let done = 0
+  let aborted = false
   const queue = [...pack.files]
   const worker = async () => {
-    for (let file = queue.pop(); file; file = queue.pop()) {
+    for (let file = queue.pop(); file && !aborted; file = queue.pop()) {
       const url = dataUrl(file)
-      if (!(await cache.match(url))) {
-        const response = await fetch(url)
-        // Some letters or lexicon ranges have no file.
-        if (response.ok) await cache.put(url, response)
-        else if (response.status !== 404) throw new Error(`${response.status} for ${file}`)
+      try {
+        if (refresh || !(await cache.match(url))) {
+          // The query keeps the service worker from answering with the copy being replaced.
+          const response = await fetch(refresh ? `${url}?fresh` : url, { cache: 'no-cache' })
+          // Some letters or lexicon ranges have no file.
+          if (response.ok) await cache.put(url, response)
+          else if (response.status !== 404) throw new Error(`${response.status} for ${file}`)
+        }
+      } catch (error) {
+        aborted = true
+        throw error
       }
       onProgress(++done)
     }
   }
-  await Promise.all(Array.from({ length: 6 }, worker))
-  // Ask the browser not to evict saved content when space runs low.
-  await navigator.storage?.persist?.()
+  // Wait for every worker, so no progress is reported after the failure.
+  const results = await Promise.allSettled(Array.from({ length: 6 }, worker))
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure?.status === 'rejected') throw failure.reason
 }
 
 export async function removePack(pack: Pack) {

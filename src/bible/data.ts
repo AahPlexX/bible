@@ -50,7 +50,9 @@ export const lexiconChunk = (strongs: string) =>
   `lexicon/${strongs[0]}${Math.floor(Number(strongs.slice(1)) / 100)}.json`
 
 export const loadLexicon = (strongs: string) =>
-  loadJson<Record<string, LexiconEntry>>(lexiconChunk(strongs)).then((chunk) => chunk[strongs])
+  loadJson<Record<string, LexiconEntry>>(lexiconChunk(strongs)).then(
+    (chunk) => chunk[strongs] ?? Promise.reject(new Error('Not found')),
+  )
 
 export const loadDictionary = (term: string) =>
   loadJson<Record<string, string>>(`dictionary/${term[0].toLowerCase()}.json`).then(
@@ -60,7 +62,9 @@ export const loadDictionary = (term: string) =>
 export const loadPeople = () => loadJson<Record<string, Person>>('people/index.json')
 
 export const loadPersonDetail = (id: string, chunk: number) =>
-  loadJson<Record<string, PersonDetail>>(`people/detail/${chunk}.json`).then((file) => file[id])
+  loadJson<Record<string, PersonDetail>>(`people/detail/${chunk}.json`).then(
+    (file) => file[id] ?? Promise.reject(new Error('Not found')),
+  )
 
 /** Study files keyed by "chapter:verse". */
 const loadVerseMap = <T>(folder: string, book: string) =>

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Popover, Slider, Switch } from 'radix-ui'
 import { cx } from './cx'
 
@@ -29,7 +29,7 @@ export function Choices<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line px-3 text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-control px-3 text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -65,9 +65,9 @@ export function Toggle({
         id={id}
         checked={checked}
         onCheckedChange={onChange}
-        className="h-7 w-12 shrink-0 rounded-full border border-line bg-sunken p-0.5 data-[state=checked]:bg-accent"
+        className="h-7 w-12 shrink-0 rounded-full border border-control bg-sunken p-0.5 data-[state=checked]:bg-accent"
       >
-        <Switch.Thumb className="block size-5.5 rounded-full bg-surface shadow transition-transform data-[state=checked]:translate-x-5" />
+        <Switch.Thumb className="block size-5.5 rounded-full border border-control bg-surface shadow transition-transform data-[state=checked]:translate-x-5" />
       </Switch.Root>
     </div>
   )
@@ -81,6 +81,7 @@ export function Range({
   step,
   format = String,
   onChange,
+  onCommit,
 }: {
   label: string
   value: number
@@ -88,28 +89,38 @@ export function Range({
   max: number
   step: number
   format?: (value: number) => string
-  onChange: (value: number) => void
+  /** Told of every move, for previews that must follow the thumb. */
+  onChange?: (value: number) => void
+  /** Told once the thumb is let go, for values that are saved. */
+  onCommit?: (value: number) => void
 }) {
+  // The thumb moves at once; the owner's value catches up when it is passed back in.
+  const [live, setLive] = useState(value)
+  useEffect(() => setLive(value), [value])
   return (
     <div>
       <div className="flex justify-between text-sm font-medium text-muted">
         <span>{label}</span>
-        <span aria-hidden="true">{format(value)}</span>
+        <span aria-hidden="true">{format(live)}</span>
       </div>
       <Slider.Root
         className="relative flex h-11 touch-none items-center select-none"
-        value={[value]}
+        value={[live]}
         min={min}
         max={max}
         step={step}
-        onValueChange={([next]) => onChange(next)}
+        onValueChange={([next]) => {
+          setLive(next)
+          onChange?.(next)
+        }}
+        onValueCommit={([next]) => onCommit?.(next)}
       >
         <Slider.Track className="relative h-2 grow rounded-full border border-line bg-sunken">
           <Slider.Range className="absolute h-full rounded-full bg-accent" />
         </Slider.Track>
         <Slider.Thumb
           aria-label={label}
-          aria-valuetext={format(value)}
+          aria-valuetext={format(live)}
           className="block size-6 rounded-full border-2 border-accent bg-surface shadow"
         />
       </Slider.Root>

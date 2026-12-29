@@ -33,7 +33,13 @@ export function selectRecords(records: Records, categories: string[]): LibraryRe
   return Object.values(records).filter((record) => kinds.has(record.kind))
 }
 
-const date = (time: number) => new Date(time).toISOString().slice(0, 10)
+const date = (time: number) => {
+  const value = new Date(time)
+  return Number.isNaN(value.getTime()) ? '' : value.toISOString().slice(0, 10)
+}
+
+/** A passage could not be loaded, usually because this device is offline. */
+export class VerseUnavailable extends Error {}
 
 /** A Markdown document that opens in any text editor. Deleted items are left out. */
 export async function readableDocument(
@@ -43,8 +49,12 @@ export async function readableDocument(
   const live = records.filter((record) => !record.deleted)
   const of = <K extends Kind>(kind: K) =>
     live.filter((record): record is Extract<LibraryRecord, { kind: K }> => record.kind === kind)
-  const quote = async (ref: Ref) =>
-    `> ${plainText(await loadPassage(translation, ref)) || formatRef(ref)}`
+  const quote = async (ref: Ref) => {
+    const verses = await loadPassage(translation, ref).catch(() => {
+      throw new VerseUnavailable()
+    })
+    return `> ${plainText(verses) || formatRef(ref)}`
+  }
   const lines: string[] = [`# My Bible study archive`, `Exported ${date(Date.now())}`]
   const section = (title: string, items: string[]) => {
     if (items.length) lines.push(`## ${title}`, ...items)
@@ -116,17 +126,18 @@ export async function readableDocument(
   )
   section(
     'Diagrams',
-    of('diagram').map((diagram) =>
-      [
-        `### ${formatRef(decodeRef(diagram.ref)!)}`,
+    of('diagram').map((diagram) => {
+      const ref = decodeRef(diagram.ref)
+      return [
+        `### ${ref ? formatRef(ref) : diagram.ref}`,
         '```',
         ...diagram.lines.map(
           (line) =>
             `${'    '.repeat(line.indent)}${line.relation ? `[${line.relation}] ` : ''}${line.text}`,
         ),
         '```',
-      ].join('\n'),
-    ),
+      ].join('\n')
+    }),
   )
   return lines.join('\n\n')
 }

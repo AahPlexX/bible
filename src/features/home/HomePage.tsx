@@ -1,5 +1,5 @@
 /** The front door: pick up where you left off, go somewhere, or choose a book. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { decodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
@@ -108,7 +108,15 @@ function Continue() {
 /** What the visitor's plan and the season suggest for today. */
 function Today() {
   const records = useLibrary((state) => state.records)
-  const [now] = useState(() => new Date())
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    // A page left open overnight shows the new day once it is looked at again.
+    const refresh = () => {
+      if (!document.hidden) setNow(new Date())
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
   const portion = nextPlanReading(records)
   const planned = portion && decodeRef(portion.refs[0])
   const season = seasonOn(now)

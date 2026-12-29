@@ -1,5 +1,5 @@
 /** The earlier and later passage side by side. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getBook } from '../../bible/books'
 import { loadEchoes, useResource } from '../../bible/data'
 import { loadPassage, plainText, type PassageVerse } from '../../bible/passage'
@@ -13,11 +13,12 @@ import { compareWords, type Word } from './diff'
 const STEP = 3
 
 export function EchoView({ verse }: { verse: Ref }) {
-  const { data, error } = useResource(`echoes:${verse.book}`, () => loadEchoes(verse.book))
+  const { data, error, retry } = useResource(`echoes:${verse.book}`, () => loadEchoes(verse.book))
   const [choice, setChoice] = useState<string>()
-  if (!data) return <Status error={error} />
+  if (!data) return <Status error={error} retry={retry} />
 
-  const echoes = data[`${verse.chapter}:${verse.verse}`] ?? []
+  // An entry whose reference does not decode is skipped, not allowed to crash the render.
+  const echoes = (data[`${verse.chapter}:${verse.verse}`] ?? []).filter(([ref]) => decodeRef(ref))
   if (!echoes.length) return <Empty>No quotation or echo is recorded for this verse.</Empty>
   const [ref, kind] = echoes.find(([candidate]) => candidate === choice) ?? echoes[0]
   const other = decodeRef(ref)!
@@ -55,7 +56,11 @@ const widen = (ref: Ref, extra: number): Ref => {
 function Comparison({ earlier, later }: { earlier: Ref; later: Ref }) {
   const { translation } = useSettings()
   const [extra, setExtra] = useState({ earlier: 0, later: 0 })
-  const { data, error } = useResource(
+  const {
+    data: loaded,
+    error,
+    retry,
+  } = useResource(
     `${translation}:${encodeRef(earlier)}:${encodeRef(later)}:${extra.earlier}:${extra.later}`,
     () =>
       Promise.all([
@@ -63,7 +68,14 @@ function Comparison({ earlier, later }: { earlier: Ref; later: Ref }) {
         loadPassage(translation, widen(later, extra.later)),
       ]),
   )
-  if (!data) return <Status error={error} />
+  // Wider passages load under a new key. Keep the last ones on screen meanwhile, so the
+  // "More context" button that was pressed stays mounted and keeps keyboard focus.
+  const [shown, setShown] = useState(loaded)
+  useEffect(() => {
+    if (loaded) setShown(loaded)
+  }, [loaded])
+  const data = loaded ?? (error ? undefined : shown)
+  if (!data) return <Status error={error} retry={retry} />
 
   // Only the linked verses are compared; context is shown plain.
   const core = (verses: PassageVerse[], ref: Ref) =>

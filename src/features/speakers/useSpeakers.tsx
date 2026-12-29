@@ -29,6 +29,10 @@ export function useSpeakerDecor(book: string, chapter: number): Decorate {
   if (!enabled || !map) return NONE
 
   const at = (verse: number) => map[`${chapter}:${verse}`] ?? []
+  // Dim the other voices only where the chosen speaker appears, or nothing here could clear it.
+  const chosenHere = Object.entries(map).some(
+    ([key, names]) => key.startsWith(`${chapter}:`) && names.includes(chosen),
+  )
 
   return (verse) => {
     const names = at(verse)
@@ -39,7 +43,7 @@ export function useSpeakerDecor(book: string, chapter: number): Decorate {
       className: cx(
         names.length > 0 && `border-l-4 pl-1 ${tone(names[0])}`,
         following && 'bg-hl-yellow',
-        chosen && !following && 'text-muted',
+        chosenHere && !following && 'text-muted',
       ),
       before: changed && (label || verse > 1) && (
         <span className="mr-1 inline-block rounded bg-sunken px-1.5 font-sans text-[0.65em] font-semibold text-muted select-none">

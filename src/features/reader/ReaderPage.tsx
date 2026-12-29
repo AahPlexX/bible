@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
@@ -89,7 +89,8 @@ function Reader({ target }: { target: Ref }) {
 
   const previous = adjacentChapter(target, -1)
   const last = stream[stream.length - 1]
-  const next = adjacentChapter(last, 1)
+  // Memoised so that the scroll observer below is not rebuilt on every render.
+  const next = useMemo(() => adjacentChapter(last, 1), [last])
 
   useEffect(() => {
     const ui = useUi.getState()

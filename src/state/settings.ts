@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { TranslationId } from '../bible/data'
 import { useLibrary } from './library'
+import { settingsValue } from './records'
 
 export interface Settings {
   translation: TranslationId
@@ -75,8 +76,19 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const ID = 'settings'
 
+/** Stored values get the same checks as incoming ones, so older data cannot reach a calendar or a group. */
 function read(value: Record<string, unknown> | undefined): Settings {
-  return { ...DEFAULT_SETTINGS, ...(value as Partial<Settings>) }
+  const { displayName, reminderDays, reminderTime, reminderPausedUntil } = settingsValue.parse(
+    value ?? {},
+  )
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(value as Partial<Settings>),
+    displayName,
+    reminderDays,
+    reminderTime,
+    reminderPausedUntil,
+  }
 }
 
 export function getSettings(): Settings {

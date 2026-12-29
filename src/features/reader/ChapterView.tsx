@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { Bookmark, GitBranch, HelpCircle, Link2, StickyNote } from 'lucide-react'
 import { Link } from 'react-router'
 import { getBook } from '../../bible/books'
@@ -6,6 +6,7 @@ import { translationName, type TranslationId } from '../../bible/data'
 import { decodeRef, encodeRef, formatRef, isInRef, type Ref } from '../../bible/reference'
 import type { Verse } from '../../bible/types'
 import { useRecords } from '../../state/library'
+import type { RecordOf } from '../../state/records'
 import { useSettings } from '../../state/settings'
 import { useUi, type Panel } from '../../state/ui'
 import { Status } from '../../ui/controls'
@@ -24,7 +25,7 @@ import { verseElementId } from './verseId'
 import { HIGHLIGHT_CLASS, VerseText } from './VerseText'
 
 const MARGIN_BUTTON =
-  'print:hidden inline-flex h-6 w-5 items-center justify-center rounded align-middle text-muted hover:text-accent'
+  'print:hidden inline-flex size-6 items-center justify-center rounded align-middle text-muted hover:text-accent'
 
 function MarginButton({
   label,
@@ -61,7 +62,7 @@ interface Props {
 export function ChapterView({ book, chapter, target, onReady, secondary }: Props) {
   const settings = useSettings()
   const translations = [...new Set([settings.translation, ...settings.compare])]
-  const { chapters, references, places, people, echoes, error } = useChapterData(
+  const { chapters, references, places, people, echoes, error, retry } = useChapterData(
     book,
     chapter,
     translations,
@@ -71,7 +72,12 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
   const bookmarks = useRecords('bookmark')
   const questions = useRecords('question')
   const diagrams = useRecords('diagram')
-  const selection = useUi((state) => state.selection)
+  // Only the chapter holding the selection re-renders when it changes.
+  const selected = useUi((state) =>
+    state.selection?.book === book && state.selection.chapter === chapter
+      ? state.selection
+      : undefined,
+  )
   const spotlight = useUi((state) => state.spotlight)
   const { select, openPanel } = useUi.getState()
   const speaking = usePlayer((state) =>
@@ -87,12 +93,14 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
   const structure = useStructureDecor(book, chapter, chapters?.[0])
   const section = useRef<HTMLElement>(null)
   const ready = Boolean(chapters)
+  const arrived = useRef(false)
 
+  // Only the first successful load moves the page; later reloads leave the reader where it is.
   useEffect(() => {
-    if (ready) onReady?.()
-    // Only the first successful load should move the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready])
+    if (!ready || arrived.current) return
+    arrived.current = true
+    onReady?.()
+  }, [ready, onReady])
 
   useEffect(() => {
     if (!speaking || !follow || secondary) return
@@ -106,8 +114,29 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
     items.filter((item) => item.book === book && item.chapter === chapter)
   const chapterHighlights = inChapter(highlights)
   const chapterNotes = inChapter(notes)
+  // Decoded once per change of records, not once per verse.
+  const local = useMemo(() => {
+    const marked = new Set<number>()
+    const asked = new Map<number, number>()
+    const diagramAt = new Map<string, RecordOf<'diagram'>>()
+    for (const bookmark of bookmarks) {
+      const ref = decodeRef(bookmark.ref)
+      if (ref?.book === book && ref.chapter === chapter && ref.verse) marked.add(ref.verse)
+    }
+    for (const question of questions) {
+      const ref = decodeRef(question.ref)
+      if (ref?.book === book && ref.chapter === chapter && ref.verse)
+        asked.set(ref.verse, (asked.get(ref.verse) ?? 0) + 1)
+    }
+    for (const item of diagrams) {
+      const ref = decodeRef(item.ref)
+      const key = `${item.translation}:${ref?.verse ?? 1}`
+      if (ref?.book === book && ref.chapter === chapter && !diagramAt.has(key))
+        diagramAt.set(key, item)
+    }
+    return { marked, asked, diagramAt }
+  }, [bookmarks, questions, diagrams, book, chapter])
 
-  const selected = selection?.book === book && selection.chapter === chapter ? selection : undefined
   const isSelected = (verse: number) =>
     Boolean(selected && verse >= selected.from && verse <= selected.to)
 
@@ -138,24 +167,10 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
       (highlight) => highlight.phrase && highlight.phrase.translation !== translation,
     )
     const note = chapterNotes.find((candidate) => candidate.to === number)
-    const marked = bookmarks.some((bookmark) => {
-      const ref = decodeRef(bookmark.ref)
-      return ref?.book === book && ref.chapter === chapter && ref.verse === number
-    })
-    const asked = questions.filter((question) => {
-      const ref = decodeRef(question.ref)
-      return ref?.book === book && ref.chapter === chapter && ref.verse === number
-    }).length
+    const marked = local.marked.has(number)
+    const asked = local.asked.get(number) ?? 0
     const key = `${chapter}:${number}`
-    const diagram = diagrams.find((item) => {
-      const ref = decodeRef(item.ref)
-      return (
-        item.translation === translation &&
-        ref?.book === book &&
-        ref.chapter === chapter &&
-        (ref.verse ?? 1) === number
-      )
-    })
+    const diagram = local.diagramAt.get(`${translation}:${number}`)
     const speaker = speakers(number)
     const shape = structure(number)
     const pointing = pointed?.verse === number ? pointed : undefined
@@ -278,7 +293,7 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
       {chapters && <StructureNotice book={book} chapter={chapter} verses={chapters[0]} />}
       <SpeakerFilter book={book} chapter={chapter} />
       {!chapters ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : translations.length === 1 ? (
         paragraphs(chapters[0]).map((block) => (
           <div key={block[0].number}>
@@ -337,6 +352,7 @@ function CompareGrid({
   renderVerse: (verse: Verse, number: number, index: number) => React.ReactNode
 }) {
   const length = Math.max(...chapters.map((verses) => verses.length))
+  const uneven = chapters.some((verses) => verses.length !== length)
   const wide = useMediaQuery(`(min-width: ${translations.length * 20}rem)`)
   const columns = layout === 'columns' || (layout === 'auto' && wide)
   const grid = columns
@@ -345,6 +361,11 @@ function CompareGrid({
 
   return (
     <div>
+      {uneven && (
+        <p className="mb-2 text-sm text-muted">
+          These translations number some verses differently, so the rows may not line up.
+        </p>
+      )}
       {columns && (
         <div
           className="sticky top-14 z-10 grid gap-4 bg-page py-2 font-sans text-xs font-bold"

@@ -5,7 +5,7 @@ import type { Person, Place, Verse } from '../../bible/types'
 import { glossaryEntry, GLOSSARY_TERMS } from '../../content/glossary'
 import type { RecordOf } from '../../state/records'
 import { useUi } from '../../state/ui'
-import { Peek } from '../../ui/controls'
+import { Peek, Status } from '../../ui/controls'
 import { cx } from '../../ui/cx'
 import { MeasurePeek } from '../measures/MeasurePeek'
 import { findMeasures, type FoundMeasure } from '../measures/measures'
@@ -243,12 +243,17 @@ function TermPeek({ term, label }: { term: string; label: string }) {
 export function Definition({ term }: { term: string }) {
   const [more, setMore] = useState(false)
   const plain = glossaryEntry(term)
-  const { data: article } = useResource(`dictionary:${term}`, () => loadDictionary(term))
-  if (!plain && !article) return null
+  const {
+    data: article,
+    error,
+    retry,
+  } = useResource(`dictionary:${term}`, () => loadDictionary(term))
+  if (!plain && !article && !error) return null
   return (
     <div>
       <p className="font-semibold">{term}</p>
       {plain && <p>{plain}</p>}
+      {error && <Status error={error} retry={retry} />}
       {article && (
         <>
           <button

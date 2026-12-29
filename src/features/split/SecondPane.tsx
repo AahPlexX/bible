@@ -1,10 +1,11 @@
 /** A second, independent passage beside (or below) the main one. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowLeftRight, ChevronLeft, ChevronRight, Columns3, Search, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { BOOKS, getBook } from '../../bible/books'
 import {
   adjacentChapter,
+  encodeRef,
   formatRef,
   parseReference,
   readerPath,
@@ -13,7 +14,7 @@ import {
 import { useUi } from '../../state/ui'
 import { IconButton } from '../../ui/Button'
 import { ChapterView } from '../reader/ChapterView'
-import { useSearch } from '../search/useSearch'
+import { searchStatus, useSearch } from '../search/useSearch'
 
 const NEXT_SIZE = { narrow: 'even', even: 'wide', wide: 'narrow' } as const
 
@@ -22,7 +23,15 @@ export function SecondPane({ passage }: { passage: Ref }) {
   const { setSecond, setSplit } = useUi.getState()
   const split = useUi((state) => state.split)
   const [searching, setSearching] = useState(false)
-  const show = (ref: Ref) => setSecond({ book: ref.book, chapter: ref.chapter })
+  const text = useRef<HTMLDivElement>(null)
+  const show = ({ book, chapter, verse, end }: Ref) => setSecond({ book, chapter, verse, end })
+  // Second panes have no element ids, so the verse is found by its data attribute.
+  const scrollToVerse = () => {
+    if (passage.verse)
+      text.current
+        ?.querySelector(`[data-verse="${passage.verse}"]`)
+        ?.scrollIntoView({ block: 'center' })
+  }
   const previous = adjacentChapter(passage, -1)
   const next = adjacentChapter(passage, 1)
 
@@ -112,12 +121,20 @@ export function SecondPane({ passage }: { passage: Ref }) {
         />
       )}
       <div
+        ref={text}
         className="flex-1 overflow-y-auto overscroll-contain px-4 pb-10 font-book"
         tabIndex={0}
         aria-label={`${formatRef(passage)}, second pane text`}
         role="region"
       >
-        <ChapterView key={`${passage.book}${passage.chapter}`} {...passage} secondary />
+        <ChapterView
+          key={encodeRef(passage)}
+          book={passage.book}
+          chapter={passage.chapter}
+          target={passage}
+          onReady={scrollToVerse}
+          secondary
+        />
       </div>
     </aside>
   )
@@ -151,6 +168,11 @@ function PaneSearch({ onPick }: { onPick: (ref: Ref) => void }) {
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      {!reference && (
+        <p role="status" className="px-1 pt-1 text-sm text-muted">
+          {searchStatus(query, 'all', response, stale)}
+        </p>
+      )}
       {hits.length > 0 && (
         <ul className="absolute inset-x-2 z-30 max-h-60 overflow-y-auto rounded-lg border border-line bg-surface shadow-xl">
           {hits.map((hit) => (

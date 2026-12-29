@@ -10,6 +10,15 @@ import { distanceKm, MapView } from './MapView'
 
 const JERUSALEM: [number, number] = [35.23, 31.78]
 
+/** Sets or clears one query parameter. A plain object would drop the others, such as `ref`. */
+const withParam =
+  (name: string, value: string | undefined) =>
+  (prev: URLSearchParams): URLSearchParams => {
+    if (value) prev.set(name, value)
+    else prev.delete(name)
+    return prev
+  }
+
 export function MapPage() {
   const [params, setParams] = useSearchParams()
   const geography = useResource('geo', loadGeography)
@@ -41,14 +50,16 @@ export function MapPage() {
         .slice(0, 30)
     : shown
 
-  if (!geography.data || !all.data)
+  if (!geography.data || !all.data) {
+    const failed = geography.error ? geography : all
     return (
       <div className="page">
-        <Status error={geography.error ?? all.error} />
+        <Status error={failed.error} retry={failed.retry} />
       </div>
     )
+  }
 
-  const choose = (place: Place) => setParams({ place: place.id }, { replace: true })
+  const choose = (place: Place) => setParams(withParam('place', place.id), { replace: true })
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
@@ -62,9 +73,7 @@ export function MapPage() {
             className="field"
             value={journey?.id ?? ''}
             onChange={(event) =>
-              setParams(event.target.value ? { journey: event.target.value } : {}, {
-                replace: true,
-              })
+              setParams(withParam('journey', event.target.value || undefined), { replace: true })
             }
           >
             <option value="">No travel route</option>

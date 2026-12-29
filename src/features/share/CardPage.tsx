@@ -102,7 +102,11 @@ export function CardPage() {
               className="field"
               onChange={async (event) => {
                 const file = event.target.files?.[0]
-                if (file) update('photo', await createImageBitmap(file))
+                try {
+                  if (file) update('photo', await createImageBitmap(file))
+                } catch {
+                  useUi.getState().notify('That image could not be used. Try a JPEG or PNG.')
+                }
               }}
             />
           </label>

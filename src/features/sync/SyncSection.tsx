@@ -7,6 +7,7 @@ export function SyncSection() {
   const [code, setCode] = useState(pairingCode)
   const [entry, setEntry] = useState('')
   const peers = useConnections((state) => state.peers[pairingRoom()])
+  const failed = useConnections((state) => state.failed[pairingRoom()])
 
   const start = (next: string) => {
     pair(next)
@@ -31,9 +32,11 @@ export function SyncSection() {
             {code.match(/.{1,4}/g)!.join('-')}
           </p>
           <p role="status" className="text-sm">
-            {peers
-              ? `Connected to ${peers} other device${peers > 1 ? 's' : ''} or tab${peers > 1 ? 's' : ''}.`
-              : 'Waiting for your other device to open the site with this code.'}
+            {failed
+              ? 'Could not connect. Reload the page to try again.'
+              : peers
+                ? `Connected to ${peers} other device${peers > 1 ? 's' : ''} or tab${peers > 1 ? 's' : ''}.`
+                : 'Waiting for your other device to open the site with this code.'}
           </p>
           <Button
             onClick={() => {

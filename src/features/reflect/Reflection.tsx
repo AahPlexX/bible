@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { bookIndex } from '../../bible/books'
 import { PROMPTS } from '../../content/prompts'
@@ -16,6 +16,7 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
     (note) => note.book === book && note.chapter === chapter && note.prompt === prompt.text,
   )
   const [draft, setDraft] = useState<string | null>(null)
+  const confirmation = useRef<HTMLParagraphElement>(null)
   const focus = useUi((state) => state.focus)
   const value = draft ?? saved?.text ?? ''
 
@@ -28,14 +29,15 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
       </div>
     )
 
-  const save = () => {
+  const write = () => {
     useLibrary.getState().save({
       id: saved?.id,
       kind: 'note',
       book,
       chapter,
-      from: 1,
-      to: 1,
+      // Verse 0 marks the whole chapter, so the note is not labelled as verse 1.
+      from: 0,
+      to: 0,
       prompt: prompt.text,
       text: value.trim(),
       history: [],
@@ -43,10 +45,21 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
     setDraft(null)
   }
 
+  // Unsaved writing becomes a note first, so changing question or hiding prompts cannot drop it.
+  const keep = () => {
+    if (draft?.trim()) write()
+    setDraft(null)
+  }
+
   return (
     <form
       className="no-print card my-6 space-y-3 font-sans text-base leading-normal"
-      onSubmit={(event) => (event.preventDefault(), save())}
+      onSubmit={(event) => {
+        event.preventDefault()
+        write()
+        // The save button disables once saved, so focus moves to the confirmation first.
+        confirmation.current?.focus()
+      }}
     >
       <p className="text-xs font-bold text-muted uppercase">{prompt.angle}</p>
       <label className="block">
@@ -60,12 +73,12 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="solid" disabled={!value.trim() || draft === null}>
-          {saved && draft === null ? 'Saved' : 'Save to notes'}
+          Save to notes
         </Button>
         <Button
           onClick={() => {
+            keep()
             setIndex((index + 1) % PROMPTS.length)
-            setDraft(null)
           }}
         >
           <RefreshCw aria-hidden="true" className="size-4" /> Another angle
@@ -73,9 +86,23 @@ export function Reflection({ book, chapter }: { book: string; chapter: number })
         <Button variant="ghost" onClick={() => setOpen(false)}>
           Hide
         </Button>
-        <Button variant="ghost" onClick={() => updateSettings({ prompts: false })}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            keep()
+            updateSettings({ prompts: false })
+          }}
+        >
           Don’t show prompts
         </Button>
+        <p
+          ref={confirmation}
+          role="status"
+          tabIndex={-1}
+          className="self-center text-sm text-muted"
+        >
+          {saved && draft === null && 'Saved to notes'}
+        </p>
       </div>
     </form>
   )

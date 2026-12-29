@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useLibrary } from '../../state/library'
+import { removeWithUndo, useLibrary } from '../../state/library'
 import { Button } from '../../ui/Button'
 import { applyProfile, BUILT_IN, saveProfile, useProfiles, type ProfileValue } from './profiles'
 
 export function Profiles() {
   const profiles = useProfiles()
   const [name, setName] = useState('')
-  const { remove, save } = useLibrary.getState()
+  const { save } = useLibrary.getState()
 
   const rename = (id: string) => {
     const profile = profiles.find((item) => item.id === id)!
@@ -62,13 +62,22 @@ export function Profiles() {
             {profiles.map((profile) => (
               <li key={profile.id} className="flex flex-wrap items-center gap-1">
                 <span className="flex-1 font-medium">{profile.name}</span>
-                <Button variant="ghost" onClick={() => saveProfile(profile.name, profile.id)}>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    window.confirm(`Replace “${profile.name}” with the current settings?`) &&
+                    saveProfile(profile.name, profile.id)
+                  }
+                >
                   Update to current
                 </Button>
                 <Button variant="ghost" onClick={() => rename(profile.id)}>
                   Rename
                 </Button>
-                <Button variant="ghost" onClick={() => remove(profile.id)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => removeWithUndo('Profile deleted', profile.id)}
+                >
                   Delete
                 </Button>
               </li>

@@ -198,7 +198,7 @@ function physical(kind: Kind, amount: number, system: UnitSystem): string {
 
 function wagesText(days: number): string {
   if (days < 1) return 'a tiny fraction of a day’s pay'
-  if (days < 300) return `about ${count(days, 'day')}’ pay for a labourer`
+  if (days < 300) return `about ${count(days, 'day')}${days === 1 ? '’s' : '’'} pay for a labourer`
   return `about ${count(days / 300, 'year')} of a labourer’s work`
 }
 

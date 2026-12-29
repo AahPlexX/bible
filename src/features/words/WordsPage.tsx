@@ -1,5 +1,5 @@
 /** Where a word, or an original root, is used across the whole Bible. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BOOKS, getBook } from '../../bible/books'
 import { loadLexicon, useResource } from '../../bible/data'
@@ -20,6 +20,7 @@ export function WordsPage() {
 
   const refs = strongs ? lexicon.data?.refs : search.stale ? undefined : search.response?.refs
   const subject = strongs ? (lexicon.data?.translit ?? strongs) : word
+  const failure = lexicon.error ?? (search.failed ? new Error('Search is unavailable') : undefined)
 
   return (
     <div className="page">
@@ -43,7 +44,7 @@ export function WordsPage() {
       {!subject ? (
         <p className="mt-3 text-sm text-muted">Type a word to see which books use it most.</p>
       ) : !refs ? (
-        <Status error={lexicon.error} />
+        <Status error={failure} retry={lexicon.retry} />
       ) : !refs.length ? (
         <div className="mt-4">
           <Empty>No verses use “{subject}” in this translation.</Empty>
@@ -59,7 +60,7 @@ function Distribution({ subject, refs }: { subject: string; refs: string[] }) {
   const [order, setOrder] = useState<'most' | 'canon'>('most')
   const [book, setBook] = useState<string>()
   const [chapter, setChapter] = useState<number>()
-  const { books, densest } = distribute(refs)
+  const { books, densest } = useMemo(() => distribute(refs), [refs])
   const max = Math.max(...books.map((item) => item.count))
   const shown = [...books].sort((a, b) =>
     order === 'most'
@@ -107,9 +108,14 @@ function Distribution({ subject, refs }: { subject: string; refs: string[] }) {
                     )}
                     disabled={!count}
                     aria-label={`Chapter ${index + 1}, ${count} verses`}
+                    aria-pressed={chapter === index + 1}
                     onClick={() => setChapter(index + 1)}
                   >
-                    {index + 1}
+                    {/* The count is printed too, so density does not rely on colour alone. */}
+                    <span className="flex flex-col items-center leading-tight">
+                      {index + 1}
+                      {count > 0 && <span className="text-[0.65rem] font-normal">{count}</span>}
+                    </span>
                   </Button>
                 </li>
               )
