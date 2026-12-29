@@ -83,25 +83,38 @@ export const loadGeography = () => loadJson<Geography>('geo.json')
 export interface Resource<T> {
   data?: T
   error?: Error
+  /** Present with an error: loads again. */
+  retry?: () => void
 }
 
 /** Runs `load` whenever `key` changes. A null key loads nothing. */
 export function useResource<T>(key: string | null, load: () => Promise<T>): Resource<T> {
   const [state, setState] = useState<Resource<T> & { key?: string }>({})
 
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
     if (key === null) return
     let current = true
     load().then(
       (data) => current && setState({ key, data }),
-      (error: Error) => current && setState({ key, error }),
+      (error: Error) =>
+        current &&
+        setState({
+          key,
+          error,
+          retry: () => {
+            setState({})
+            setAttempt((count) => count + 1)
+          },
+        }),
     )
     return () => {
       current = false
     }
     // `key` identifies the request; `load` is a new closure on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, attempt])
 
   return state.key === key ? state : {}
 }

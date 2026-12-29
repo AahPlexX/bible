@@ -9,6 +9,7 @@ import { watchReminders } from '../features/reminders/watch'
 import { deviceId } from '../features/sync/position'
 import { recordsOf, useLibrary } from '../state/library'
 import { watchOtherTabs } from '../state/otherTabs'
+import { useUi } from '../state/ui'
 import { ButtonLink } from '../ui/Button'
 import { Status } from '../ui/controls'
 import { AppShell } from './AppShell'
@@ -199,6 +200,7 @@ function useHydrated() {
 
 export function App() {
   const hydrated = useHydrated()
+  const readFailed = useUi((state) => state.storageError === 'read')
   useTheme(hydrated)
 
   useEffect(() => {
@@ -214,5 +216,13 @@ export function App() {
     }
   }, [hydrated])
 
-  return hydrated ? <RouterProvider router={router} /> : <Status />
+  if (hydrated) return <RouterProvider router={router} />
+  if (readFailed)
+    return (
+      <Status
+        error={new Error('Your saved data could not be opened. Allow this site to store data.')}
+        retry={() => window.location.reload()}
+      />
+    )
+  return <Status />
 }

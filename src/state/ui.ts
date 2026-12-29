@@ -40,6 +40,11 @@ interface UiState {
   /** Chapter currently at the top of the reader. */
   location: Ref | null
   toast: string
+  /** Reverses whatever the notice announces. */
+  undo?: () => void
+  /** Saved data could not be read, or the latest change could not be written. */
+  storageError: '' | 'read' | 'write'
+  setStorageError: (storageError: UiState['storageError']) => void
   /** A word lit up wherever it repeats in the chapters on screen. */
   spotlight: string
   /** Speaker whose lines are being followed. */
@@ -62,7 +67,7 @@ interface UiState {
   openDialog: (dialog: Dialog | null) => void
   setFocus: (focus: boolean) => void
   setLocation: (location: Ref) => void
-  notify: (toast: string) => void
+  notify: (toast: string, undo?: () => void) => void
 }
 
 export const useUi = create<UiState>()((set) => ({
@@ -74,6 +79,8 @@ export const useUi = create<UiState>()((set) => ({
   setRecalled: (recalled) => set({ recalled }),
   location: null,
   toast: '',
+  storageError: '',
+  setStorageError: (storageError) => set({ storageError }),
   spotlight: '',
   speaker: '',
   pace: false,
@@ -92,7 +99,7 @@ export const useUi = create<UiState>()((set) => ({
   openPicker: (pickerBook) => set({ dialog: 'picker', pickerBook }),
   setFocus: (focus) => set({ focus, selection: null, panel: null, dialog: null }),
   setLocation: (location) => set({ location }),
-  notify: (toast) => set({ toast }),
+  notify: (toast, undo) => set({ toast, undo }),
 }))
 
 interface Trail {

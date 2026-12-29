@@ -144,21 +144,48 @@ function FocusExit() {
 
 function Toast() {
   const toast = useUi((state) => state.toast)
+  const undo = useUi((state) => state.undo)
+  const storageError = useUi((state) => state.storageError)
 
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(() => useUi.getState().notify(''), 4000)
+    // Longer when there is something to press.
+    const timer = window.setTimeout(() => useUi.getState().notify(''), undo ? 10_000 : 4000)
     return () => window.clearTimeout(timer)
-  }, [toast])
+  }, [toast, undo])
 
   return (
-    <div
-      role="status"
-      className="no-print pointer-events-none fixed inset-x-4 top-4 z-[60] flex justify-center"
-    >
-      {toast && (
-        <p className="rounded-full bg-ink px-4 py-2 text-sm text-page shadow-lg">{toast}</p>
-      )}
+    <div className="no-print pointer-events-none fixed inset-x-4 top-4 z-[60] flex flex-col items-center gap-2">
+      <p
+        role="alert"
+        className={cx(
+          storageError && 'card pointer-events-auto border-accent text-sm font-medium shadow-lg',
+        )}
+      >
+        {storageError === 'write' &&
+          'Your last change could not be saved. Free some space, then make a backup from Settings.'}
+      </p>
+      <div
+        role="status"
+        className={cx(
+          toast &&
+            'pointer-events-auto flex items-center gap-3 rounded-full bg-ink px-4 py-2 text-sm text-page shadow-lg',
+        )}
+      >
+        {toast}
+        {toast && undo && (
+          <button
+            type="button"
+            className="min-h-8 font-semibold underline underline-offset-2"
+            onClick={() => {
+              undo()
+              useUi.getState().notify('Restored')
+            }}
+          >
+            Undo
+          </button>
+        )}
+      </div>
     </div>
   )
 }

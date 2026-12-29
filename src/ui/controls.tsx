@@ -149,7 +149,7 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="card text-center text-sm text-muted">{children}</p>
 }
 
-export function Status({ error }: { error?: Error }) {
+export function Status({ error, retry }: { error?: Error; retry?: () => void }) {
   if (error)
     return (
       <p role="alert" className="card text-sm">
@@ -157,6 +157,11 @@ export function Status({ error }: { error?: Error }) {
         {navigator.onLine
           ? error.message
           : 'You are offline and it has not been saved on this device.'}
+        {retry && (
+          <button type="button" className="ml-2 min-h-11 font-semibold underline" onClick={retry}>
+            Try again
+          </button>
+        )}
       </p>
     )
   return (
