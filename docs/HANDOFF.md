@@ -19,6 +19,11 @@
 - Pages set their own title and take focus on arrival.
 - The home page lists every destination, grouped, above the books.
 
+## Releasing
+
+For a change readers will notice, bump `version` in `package.json` and add its bullets
+to `src/app/releases.ts`. Returning visitors see them once in a pop-up.
+
 ## Verify
 
 ```sh

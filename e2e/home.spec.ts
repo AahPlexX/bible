@@ -38,3 +38,19 @@ test('goes to a typed reference, searches other words and opens a book', async (
   await page.getByRole('button', { name: 'Read Genesis 22' }).click()
   await expect(page).toHaveURL(/read\/GEN\/22/)
 })
+
+test('tells a returning visitor what is new, once', async ({ page }) => {
+  await page.goto('./')
+  const notice = page.getByRole('dialog', { name: /What’s new in version/ })
+  await expect(page.getByRole('heading', { level: 1, name: 'Bible' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+
+  // As left behind by the version before.
+  await page.evaluate(() => localStorage.setItem('bible-version', '1.0.0'))
+  await page.reload()
+  await expect(notice.getByRole('listitem').first()).toBeVisible()
+  await notice.getByRole('button', { name: 'Got it' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bible' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})

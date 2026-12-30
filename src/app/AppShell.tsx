@@ -9,6 +9,7 @@ import { LazySecondPane, RouteProgress } from './Lazy'
 import { Navigation } from './Navigation'
 import { Overlays } from './Overlays'
 import { pageTitle } from './pageTitle'
+import { WhatsNew } from './WhatsNew'
 
 /** Height of the second pane on narrow screens, and its width on wide ones. */
 const SPLIT = {
@@ -103,6 +104,7 @@ export function AppShell() {
       {pane && <LazySecondPane passage={pane} />}
       {focus && <FocusExit />}
       <Overlays />
+      <WhatsNew />
       <Toast />
     </div>
   )
