@@ -17,6 +17,7 @@
 - Lazy parts recover from a failed download; saved offline packs can be updated;
   only Latin fonts are precached.
 - Pages set their own title and take focus on arrival.
+- The home page lists every destination, grouped, above the books.
 
 ## Verify
 

@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
+import { SECTION_GROUPS } from '../../app/sections'
 import { decodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
 import { seasonOn, todaysPassage } from '../../content/seasons'
 import { useLibrary, useRecords } from '../../state/library'
 import { useUi } from '../../state/ui'
-import { Button, ButtonLink } from '../../ui/Button'
+import { Button } from '../../ui/Button'
 import { BookList, type BookFilter } from '../navigation/BookList'
 import { nextPlanReading } from '../plans/nextReading'
 import { MilestoneBanner } from '../seasons/MilestoneBanner'
@@ -15,9 +16,6 @@ import { ResumeBanner } from '../sync/ResumeBanner'
 
 export function HomePage() {
   const [filter, setFilter] = useState<BookFilter>('all')
-  // A new visitor already has the way in as the first card.
-  const started = useRecords('position').some((item) => item.device === deviceId())
-
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <h1 className="page-title">Bible</h1>
@@ -28,24 +26,54 @@ export function HomePage() {
           <GoTo />
           <Continue />
           <Today />
-          <nav aria-label="Ways in" className="flex flex-wrap gap-2">
-            {started && <ButtonLink to="/start">Start here</ButtonLink>}
-            <ButtonLink to="/topics">Topics</ButtonLink>
-            <ButtonLink to="/plans">Reading plans</ButtonLink>
-          </nav>
         </div>
-        <section aria-labelledby="books-heading">
-          <h2 id="books-heading" className="mb-3 font-book text-xl font-semibold">
-            Books
-          </h2>
-          <BookList
-            filter={filter}
-            onFilter={setFilter}
-            onPick={(book) => useUi.getState().openPicker(book)}
-          />
-        </section>
+        <div className="space-y-8">
+          <Destinations />
+          <section aria-labelledby="books-heading">
+            <h2 id="books-heading" className="mb-3 font-book text-xl font-semibold">
+              Books
+            </h2>
+            <BookList
+              filter={filter}
+              onFilter={setFilter}
+              onPick={(book) => useUi.getState().openPicker(book)}
+            />
+          </section>
+        </div>
       </div>
     </div>
+  )
+}
+
+/** Home and Read are already on the page and in the navigation bar. */
+const DESTINATIONS = SECTION_GROUPS.map((group) => ({
+  ...group,
+  sections: group.sections.filter((section) => !['/', '/read'].includes(section.to)),
+}))
+
+/** Everything the app does, in view without opening a menu. */
+function Destinations() {
+  return (
+    <nav aria-label="Everything here" className="space-y-4">
+      {DESTINATIONS.map((group) => (
+        <section key={group.title}>
+          <h2 className="mb-2 font-book text-xl font-semibold">{group.title}</h2>
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
+            {group.sections.map(({ to, label, icon: Icon }) => (
+              <li key={to}>
+                <Link
+                  className="flex h-full min-h-18 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface p-2 text-center text-sm font-medium hover:bg-sunken"
+                  to={to}
+                >
+                  <Icon aria-hidden="true" className="size-5 text-accent" />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
   )
 }
 
