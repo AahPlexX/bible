@@ -23,6 +23,7 @@ import { topVerse } from './anchor'
 import { ChapterView } from './ChapterView'
 import { usePhraseSelection } from './phraseSelection'
 import { ReaderHeader } from './ReaderHeader'
+import { ReadHint } from './ReadHint'
 import { SelectionBar } from './SelectionBar'
 import { verseElementId } from './verseId'
 import { useVisitTracking } from '../coverage/visits'
@@ -57,7 +58,7 @@ function startsNewSitting(): boolean {
   return Date.now() - last > SITTING_MS
 }
 
-const FONTS = { book: 'font-book', clean: 'font-sans', legible: 'font-legible' }
+export const FONTS = { book: 'font-book', clean: 'font-sans', legible: 'font-legible' }
 
 /** Infinite reading is capped so a long session does not grow the page without bound. */
 const MAX_CHAPTERS = 12
@@ -189,6 +190,7 @@ function Reader({ target }: { target: Ref }) {
       <MilestoneBanner />
       <Suspense fallback={null}>{inPathway && <PathBanner />}</Suspense>
       <LiveBar target={target} loaded={loaded} />
+      {!focus && <ReadHint />}
       <article
         ref={article}
         className={cx(

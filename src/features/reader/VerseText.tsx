@@ -37,7 +37,8 @@ export const HIGHLIGHT_CLASS = {
   purple: 'bg-hl-purple',
 }
 
-const INLINE_BUTTON = 'print:hidden align-super font-sans text-[0.6em] font-bold text-accent pr-0.5'
+const INLINE_BUTTON =
+  'print:hidden -my-1.5 inline-flex size-6 items-center justify-center align-super font-sans text-[0.6em] font-bold text-accent'
 const DOTTED = 'underline decoration-dotted decoration-accent underline-offset-4'
 
 /** Names are frequent, so their underline is quieter. */

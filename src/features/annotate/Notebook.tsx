@@ -49,7 +49,13 @@ export function Notebook() {
           </select>
         </label>
       </div>
-      {!shown.length && <Empty>No notes to show.</Empty>}
+      {!shown.length && (
+        <Empty>
+          {notes.length
+            ? 'No notes to show.'
+            : 'No notes yet. Select a verse while reading, then choose Note.'}
+        </Empty>
+      )}
       <ul className="space-y-3">
         {shown.map((note) => (
           <li key={note.id} className="card">

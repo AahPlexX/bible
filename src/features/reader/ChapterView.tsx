@@ -206,8 +206,11 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
           aria-pressed={isSelected(number)}
           onClick={() => tapVerse(number)}
           className={cx(
-            'mr-1 min-w-4 align-super font-sans text-[0.6em] font-semibold text-muted',
-            !settings.verseNumbers && 'sr-only focus:not-sr-only',
+            'align-super font-sans text-[0.6em] font-semibold text-muted',
+            // The 24px box is the touch target; negative margins keep the line height unchanged.
+            settings.verseNumbers
+              ? '-my-1.5 inline-flex size-6 items-center justify-center'
+              : 'sr-only focus:not-sr-only',
           )}
         >
           {number}

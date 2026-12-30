@@ -30,7 +30,7 @@ export function MemorizePage() {
           {!cards.length && (
             <Empty>
               Select a verse while reading, then choose Memorize.
-              <ButtonLink className="mt-3" to="/read">
+              <ButtonLink className="mt-3 w-full" to="/read">
                 Go to reading
               </ButtonLink>
             </Empty>

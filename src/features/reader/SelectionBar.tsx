@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Bookmark,
   Brain,
@@ -28,11 +28,13 @@ import { useUi } from '../../state/ui'
 import { Button, IconButton } from '../../ui/Button'
 import { Peek } from '../../ui/controls'
 import { cx } from '../../ui/cx'
+import { scrollAbove } from '../../ui/Sheet'
 import { toggleBookmark } from '../annotate/bookmarks'
 import { usePlayer } from '../audio/player'
 import { newCard } from '../memorize/schedule'
 import { useTabs } from '../tabs/store'
 import { clearSpan } from './clearSpan'
+import { verseElementId } from './verseId'
 import { HIGHLIGHT_CLASS } from './VerseText'
 
 export function SelectionBar() {
@@ -42,6 +44,14 @@ export function SelectionBar() {
   const highlights = useRecords('highlight')
   const navigate = useNavigate()
   const [more, setMore] = useState(false)
+  const bar = useRef<HTMLDivElement>(null)
+  // The last verse selected stays above the bar, including when More grows it.
+  useEffect(() => {
+    const verse =
+      selection &&
+      document.getElementById(verseElementId(selection.book, selection.chapter, selection.to))
+    if (verse && bar.current) scrollAbove(verse, bar.current.getBoundingClientRect().top)
+  }, [selection, more])
   if (!selection) return null
 
   const { book, chapter, from, to, phrase } = selection
@@ -93,6 +103,7 @@ export function SelectionBar() {
 
   return (
     <div
+      ref={bar}
       role="region"
       aria-label="Actions for the selected passage"
       className="no-print fixed right-[calc(var(--panel-width,0rem)+0.5rem)] bottom-[calc(var(--nav-height)+var(--player-height,0px)+0.5rem)] left-2 z-30 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-2xl docked:left-[6.5rem]"

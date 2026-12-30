@@ -7,6 +7,7 @@ import type { Geography } from '../../bible/data'
 import type { Place } from '../../bible/types'
 import { REGIONS, type Journey, type LonLat } from '../../content/geography'
 import { IconButton } from '../../ui/Button'
+import { chipName } from './chipName'
 
 const WIDTH = 800
 const HEIGHT = 600
@@ -201,7 +202,7 @@ export function MapView({ geography, places, focus, journey, ancient, modern, on
                 />
                 {labelled.has(place.id) && (
                   <text x={x + 7 * unit} y={y + 4 * unit} fontSize={12 * unit} className="fill-ink">
-                    {place.name}
+                    {chipName(place, places)}
                   </text>
                 )}
               </g>

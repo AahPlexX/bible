@@ -97,6 +97,7 @@ function GoTo() {
       onSubmit={(event) => {
         event.preventDefault()
         if (text.trim()) go()
+        else useUi.getState().notify('Type a reference or a word first.')
       }}
     >
       <label className="min-w-0 flex-1">
@@ -110,7 +111,7 @@ function GoTo() {
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <Button type="submit" variant="solid" disabled={!text.trim()}>
+      <Button type="submit" variant="solid">
         Go
       </Button>
     </form>

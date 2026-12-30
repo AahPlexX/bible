@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { IconButton } from './Button'
@@ -23,6 +23,16 @@ function findOpener() {
   return lastOpener
 }
 
+/** Scrolls just far enough that the bottom of `node` sits above `edge`, the top of a bar or sheet. */
+export function scrollAbove(node: Element, edge: number) {
+  const overlap = node.getBoundingClientRect().bottom - edge
+  if (overlap > 0)
+    window.scrollBy({
+      top: overlap + 16,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
+}
+
 interface Props {
   title: string
   onClose: () => void
@@ -34,11 +44,20 @@ interface Props {
 
 export function Sheet({ title, onClose, children, placement = 'center', modal = true }: Props) {
   const [opener] = useState(findOpener)
+  const body = useRef<HTMLDivElement>(null)
+  // A bottom sheet opened from a name or mark in the text would cover it, so the text moves up.
+  // Judged at full height: the sheet is still short while its content loads.
+  useEffect(() => {
+    const height = body.current && parseFloat(getComputedStyle(body.current).maxHeight)
+    if (placement === 'side' && height && opener?.closest('article'))
+      scrollAbove(opener, window.innerHeight - height)
+  }, [opener, placement])
   return (
     <Dialog.Root open modal={modal} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         {modal && <div className="fixed inset-0 z-40 bg-black/40" aria-hidden="true" />}
         <Dialog.Content
+          ref={body}
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault()

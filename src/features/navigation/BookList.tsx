@@ -1,4 +1,4 @@
-/** All 66 books grouped by division, with a filter for a major section. */
+/** All 66 books grouped by division, with filters for testament and division. */
 import { BOOKS, DIVISIONS, type Division, type Testament } from '../../bible/books'
 import { Button } from '../../ui/Button'
 import { Choices } from '../../ui/controls'
@@ -6,12 +6,16 @@ import { cx } from '../../ui/cx'
 
 export type BookFilter = 'all' | Testament | Division
 
-const FILTERS: { value: BookFilter; label: string }[] = [
+const TESTAMENTS: { value: BookFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'old', label: 'Old Testament' },
   { value: 'new', label: 'New Testament' },
-  ...DIVISIONS.map((division) => ({ value: division, label: division })),
 ]
+
+const DIVISION_FILTERS: { value: BookFilter; label: string }[] = DIVISIONS.map((division) => ({
+  value: division,
+  label: division,
+}))
 
 /** A colour per division, like the thumb tabs on a printed Bible. */
 const TABS = [
@@ -33,7 +37,10 @@ interface Props {
 export function BookList({ filter, onFilter, current, onPick }: Props) {
   return (
     <>
-      <Choices label="Section" hideLabel value={filter} options={FILTERS} onChange={onFilter} />
+      <div className="space-y-3">
+        <Choices label="Testament" value={filter} options={TESTAMENTS} onChange={onFilter} />
+        <Choices label="Division" value={filter} options={DIVISION_FILTERS} onChange={onFilter} />
+      </div>
       {DIVISIONS.map((division, index) => {
         const books = BOOKS.filter(
           (book) =>

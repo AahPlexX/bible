@@ -38,7 +38,7 @@ export function Navigation() {
         </li>
       </ul>
       {more && (
-        <Sheet title="Everything" onClose={() => setMore(false)}>
+        <Sheet title="All sections" onClose={() => setMore(false)}>
           <div className="space-y-4">
             {SECTION_GROUPS.map((group) => (
               <section key={group.title} aria-label={group.title}>

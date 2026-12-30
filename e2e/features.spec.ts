@@ -87,9 +87,44 @@ test('opens the person behind a name in a selected verse', async ({ page }) => {
   await open(page, 'read/GEN/5')
   await verse(page, 3).click()
   await expect(verse(page, 3)).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('#v-GEN-5-3').getByRole('button', { name: 'Seth', exact: true }).click()
+  const name = page.locator('#v-GEN-5-3').getByRole('button', { name: 'Seth', exact: true })
+  await name.click()
   const panel = page.getByRole('dialog', { name: 'Person' })
   await expect(panel.getByRole('heading', { name: 'Seth', exact: true })).toBeVisible()
+  // On phones the sheet rises from the bottom, so the name is scrolled above its top edge.
+  if (test.info().project.name === 'phone')
+    await expect
+      .poll(async () => {
+        const [nameBox, sheetBox] = await Promise.all([name.boundingBox(), panel.boundingBox()])
+        return nameBox!.y + nameBox!.height <= sheetBox!.y
+      })
+      .toBe(true)
+})
+
+test('shows the reading tip until it is dismissed', async ({ page }) => {
+  const tip = page.getByRole('note').filter({ hasText: 'Tap a verse' })
+  await expect(tip).toBeVisible()
+  await tip.getByRole('button', { name: 'Dismiss tip' }).click()
+  await page.reload()
+  await expect(page.locator('#v-JHN-3-16')).toBeVisible()
+  await expect(tip).toBeHidden()
+})
+
+test('keeps a selected verse above the selection bar, with a 24px number', async ({ page }) => {
+  const number = await verse(page, 16).boundingBox()
+  expect(number!.width).toBeGreaterThanOrEqual(24)
+  expect(number!.height).toBeGreaterThanOrEqual(24)
+  await verse(page, 16).click()
+  await actions(page).getByRole('button', { name: 'More' }).click()
+  await expect
+    .poll(async () => {
+      const [verseBox, barBox] = await Promise.all([
+        page.locator('#v-JHN-3-16').boundingBox(),
+        actions(page).boundingBox(),
+      ])
+      return verseBox!.y + verseBox!.height <= barBox!.y
+    })
+    .toBe(true)
 })
 
 test('copies a passage with a citation', async ({ page, context }) => {
@@ -109,7 +144,7 @@ test('changes appearance and compares translations', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dim')
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
 
-  await page.getByRole('button', { name: /translations/ }).click()
+  await page.getByRole('button', { name: /Bible translation/ }).click()
   await page.getByLabel('King James Version').check()
   await expect(page.getByText(/only begotten Son/).first()).toBeVisible()
   await expect(page.getByText(/His one and only Son/).first()).toBeVisible()
@@ -226,7 +261,7 @@ test('keeps working offline after saving a translation', async ({ page, context 
     timeout: 30_000,
   })
   await open(page, 'read/JHN/3')
-  await page.getByRole('button', { name: /translations/ }).click()
+  await page.getByRole('button', { name: /Bible translation/ }).click()
   await page.getByText('WEB', { exact: true }).click()
   await context.setOffline(true)
   await page.reload()
@@ -254,6 +289,7 @@ test('narrates from a chosen verse', async ({ page }) => {
 
 test('bookmarks a whole chapter and swipes to the next', async ({ page }) => {
   await page.getByRole('button', { name: 'Chapter tools' }).click()
+  await page.getByText('Keep and share', { exact: true }).click()
   await page.getByRole('button', { name: 'Bookmark this chapter' }).click()
   await expect(page.getByText('Bookmarked John 3')).toBeVisible()
 

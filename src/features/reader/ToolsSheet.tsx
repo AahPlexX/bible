@@ -45,11 +45,28 @@ function Action({
   )
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/** A closed group is a native disclosure, so the sheet opens short. */
+function Group({
+  title,
+  closed,
+  children,
+}: {
+  title: string
+  closed?: boolean
+  children: ReactNode
+}) {
+  const actions = <div className="grid grid-cols-2 gap-2">{children}</div>
+  if (closed)
+    return (
+      <details>
+        <summary className="min-h-11 py-3 text-xs font-bold text-muted uppercase">{title}</summary>
+        {actions}
+      </details>
+    )
   return (
     <section aria-label={title}>
       <h3 className="mb-2 text-xs font-bold text-muted uppercase">{title}</h3>
-      <div className="grid grid-cols-2 gap-2">{children}</div>
+      {actions}
     </section>
   )
 }
@@ -87,20 +104,20 @@ export function ToolsSheet() {
             onClick={then(() => setFocus(true))}
           />
         </Group>
-        <section aria-label="Study layers">
-          <h3 className="text-xs font-bold text-muted uppercase">Study layers</h3>
+        <section aria-label="Show in the text">
+          <h3 className="text-xs font-bold text-muted uppercase">Show in the text</h3>
           <Toggle
             label="Show who is speaking"
             checked={speakers}
             onChange={(value) => updateSettings({ speakers: value })}
           />
           <Toggle
-            label="Literary structure"
+            label="Literary structure: frames and repeats"
             checked={structure}
             onChange={(value) => updateSettings({ structure: value })}
           />
         </section>
-        <Group title="Study">
+        <Group title="Study" closed>
           <Action
             icon={Info}
             label="About this book"
@@ -118,7 +135,7 @@ export function ToolsSheet() {
           />
           <Action
             icon={GitBranch}
-            label="Diagram the thought"
+            label="Diagram this passage"
             onClick={then(() => navigate(`/diagram?ref=${code}`))}
           />
           <Action
@@ -144,7 +161,7 @@ export function ToolsSheet() {
           />
           <Action icon={History} label="Recent passages" onClick={() => openDialog('trail')} />
         </Group>
-        <Group title="Keep and share">
+        <Group title="Keep and share" closed>
           <Action
             icon={Bookmark}
             label="Bookmark this chapter"

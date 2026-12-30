@@ -1,12 +1,4 @@
-import {
-  ALargeSmall,
-  ArrowLeftRight,
-  BookOpenText,
-  ChevronDown,
-  Columns2,
-  Search,
-  X,
-} from 'lucide-react'
+import { ALargeSmall, BookA, BookOpenText, ChevronDown, Search, Undo2, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { TRANSLATIONS, type TranslationId } from '../../bible/data'
 import { decodeRef, formatRef, readerPath, shortRef } from '../../bible/reference'
@@ -55,9 +47,9 @@ export function ReaderHeader() {
           label="Translations"
           trigger={
             <Button variant="ghost" className="max-[380px]:px-1">
-              <Columns2 aria-hidden="true" className="size-4 max-[380px]:hidden" />
+              <BookA aria-hidden="true" className="size-4 max-[380px]:hidden" />
+              <span className="sr-only">Bible translation: </span>
               <TranslationLabel />
-              <span className="sr-only">translations</span>
             </Button>
           }
         >
@@ -69,7 +61,7 @@ export function ReaderHeader() {
               label={`Return to ${formatRef(previous)}`}
               onClick={() => navigate(readerPath(previous))}
             >
-              <ArrowLeftRight aria-hidden="true" className="size-5" />
+              <Undo2 aria-hidden="true" className="size-5" />
             </IconButton>
           )}
           <ButtonLink variant="ghost" to="/search" aria-label="Search" className="max-sm:hidden">
@@ -78,8 +70,13 @@ export function ReaderHeader() {
           <IconButton label="Text and appearance" onClick={() => openDialog('display')}>
             <ALargeSmall aria-hidden="true" className="size-5" />
           </IconButton>
-          <IconButton label="Chapter tools" onClick={() => openDialog('tools')}>
+          <IconButton
+            label="Chapter tools"
+            className="flex-col text-xs max-[380px]:px-1"
+            onClick={() => openDialog('tools')}
+          >
             <BookOpenText aria-hidden="true" className="size-5" />
+            Tools
           </IconButton>
         </div>
       </div>

@@ -104,7 +104,7 @@ function Moments({ events }: { events: PersonDetail['events'] }) {
             <li key={`${event.title}${event.ref}`} className="py-1 pl-3">
               {ref ? (
                 <Link
-                  className="flex min-h-9 items-center justify-between gap-2"
+                  className="flex min-h-11 items-center justify-between gap-2"
                   to={readerPath(ref)}
                 >
                   <span>{event.title}</span>
@@ -131,7 +131,10 @@ function Appearances({ refs }: { refs: string[] }) {
           const ref = decodeRef(encoded)!
           return (
             <li key={encoded}>
-              <Link className="block py-2 text-sm text-accent underline" to={readerPath(ref)}>
+              <Link
+                className="flex min-h-11 items-center text-sm text-accent underline"
+                to={readerPath(ref)}
+              >
                 {formatRef(ref)}
               </Link>
             </li>

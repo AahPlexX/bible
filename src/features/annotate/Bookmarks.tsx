@@ -25,6 +25,7 @@ export function Bookmarks() {
       .sort((a, b) => a.order - b.order)
 
   const create = () => {
+    if (!name.trim()) return useUi.getState().notify('Type a name for the collection first.')
     useLibrary.getState().save({ kind: 'collection', name: name.trim() })
     setName('')
   }
@@ -42,9 +43,7 @@ export function Bookmarks() {
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <Button type="submit" disabled={!name.trim()}>
-          Create
-        </Button>
+        <Button type="submit">Create</Button>
       </form>
       <Section title="Quick bookmarks" items={inCollection()} collections={collections} />
       {collections.map((collection) => (
@@ -100,7 +99,13 @@ function Section({
           </>
         )}
       </div>
-      {!items.length && <Empty>Nothing saved here yet.</Empty>}
+      {!items.length && (
+        <Empty>
+          {collection
+            ? 'Nothing saved here yet.'
+            : 'Select a verse while reading, then choose Bookmark.'}
+        </Empty>
+      )}
       <ul className="space-y-2">
         {items.map((bookmark, index) => (
           <Item

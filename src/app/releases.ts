@@ -8,12 +8,14 @@ export interface Release {
 }
 
 export const LATEST: Release = {
-  version: '1.3.0',
+  version: '1.4.0',
   changes: [
-    'The version number is now on the home page and in Settings.',
-    'A new version waits for you: tap Update to see what is in it, then choose.',
-    'The home page shows everything the app does, not only the books.',
-    'Deleting a note, highlight or bookmark offers Undo, and unsaved writing is kept.',
-    'On phones, names stay tappable after you select a verse.',
+    'A short tip in the reader shows what you can tap.',
+    'The selected verse, and a name you tap, stay visible above the panels.',
+    'Chapter tools is shorter, in plainer words, and labelled “Tools”.',
+    'Verse numbers and note marks are easier to hit.',
+    'The text settings show a live sample as you change them.',
+    'Greyed-out buttons now tell you what is missing when you press them.',
+    'The book list separates testament from type of book.',
   ],
 }

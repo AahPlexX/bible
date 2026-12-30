@@ -2,7 +2,9 @@ import { DEFAULT_SETTINGS, updateSettings, useSettings } from '../../state/setti
 import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { Choices, Range, Toggle } from '../../ui/controls'
+import { cx } from '../../ui/cx'
 import { Sheet } from '../../ui/Sheet'
+import { FONTS } from '../reader/ReaderPage'
 import { Profiles } from './Profiles'
 
 /** A side sheet that leaves the text visible, so each change previews live. */
@@ -17,6 +19,18 @@ export function DisplayPanel() {
       onClose={() => useUi.getState().openDialog(null)}
     >
       <div className="space-y-5">
+        {/* Styled as the reader styles the text, so the sliders show their effect here. */}
+        <p
+          className={cx('rounded-lg bg-sunken p-3', FONTS[settings.font])}
+          style={{
+            fontSize: `${settings.fontSize / 16}rem`,
+            lineHeight: settings.lineHeight,
+            maxWidth: `${settings.columnWidth}ch`,
+          }}
+        >
+          The LORD is my shepherd; I shall not want.
+          <span className="mt-1 block font-sans text-xs text-muted">Psalm 23:1, BSB</span>
+        </p>
         <Choices
           label="Theme"
           value={settings.theme}

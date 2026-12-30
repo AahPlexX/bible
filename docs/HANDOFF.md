@@ -27,6 +27,8 @@ beside the version number (the build publishes the notes as `releases.json`). Th
 browser also applies a waiting version once every tab of the site has been closed; the
 notes then appear once in a pop-up.
 
+Phone usability findings and their state: `docs/audit/mobile.md`.
+
 ## Verify
 
 ```sh

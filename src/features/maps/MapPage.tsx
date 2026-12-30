@@ -6,6 +6,7 @@ import type { Place } from '../../bible/types'
 import { JOURNEYS } from '../../content/geography'
 import { Button } from '../../ui/Button'
 import { Status, Toggle } from '../../ui/controls'
+import { chipName } from './chipName'
 import { distanceKm, MapView } from './MapView'
 
 const JERUSALEM: [number, number] = [35.23, 31.78]
@@ -112,7 +113,7 @@ export function MapPage() {
       )}
       {focus && (
         <section className="card mt-4" aria-live="polite">
-          <h2 className="text-lg font-semibold">{focus.name}</h2>
+          <h2 className="text-lg font-semibold">{chipName(focus, all.data ?? [])}</h2>
           <p className="text-sm text-muted capitalize">
             {focus.type} · {distanceKm([focus.lon, focus.lat], JERUSALEM).toLocaleString()} km from
             Jerusalem
@@ -143,7 +144,7 @@ export function MapPage() {
       <ul className="mt-2 flex flex-wrap gap-2" aria-label="Places">
         {listed.map((place) => (
           <li key={place.id}>
-            <Button onClick={() => choose(place)}>{place.name}</Button>
+            <Button onClick={() => choose(place)}>{chipName(place, all.data ?? [])}</Button>
           </li>
         ))}
       </ul>

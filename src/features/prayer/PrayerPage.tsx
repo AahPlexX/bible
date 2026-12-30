@@ -61,6 +61,7 @@ function NewEntry({ attached }: { attached?: string }) {
   }
 
   const save = () => {
+    if (!text.trim()) return useUi.getState().notify('Write your entry first.')
     useLibrary.getState().save({ kind: 'prayer', category, text: text.trim(), refs, followUps: [] })
     // Setting the blank values both resets the form and clears the kept draft.
     setText('')
@@ -88,7 +89,7 @@ function NewEntry({ attached }: { attached?: string }) {
       </label>
       <Dictation onText={(spoken) => setText(appendSpoken(latest.current, spoken))} />
       <AttachPassage refs={refs} onChange={setRefs} />
-      <Button type="submit" variant="solid" disabled={!text.trim()}>
+      <Button type="submit" variant="solid">
         Keep this entry
       </Button>
     </form>
@@ -144,9 +145,7 @@ function AttachPassage({ refs, onChange }: { refs: string[]; onChange: (refs: st
             }}
           />
         </label>
-        <Button onClick={addTyped} disabled={!typed.trim()}>
-          Attach
-        </Button>
+        <Button onClick={addTyped}>Attach</Button>
         {bookmarks.length > 0 && (
           <label>
             <span className="sr-only">Attach a saved bookmark</span>
