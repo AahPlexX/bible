@@ -3,6 +3,7 @@ import { Button } from '../../ui/Button'
 import { ArchiveSection } from '../archive/ArchiveSection'
 import { OfflineSection } from '../offline/OfflineSection'
 import { PrivacySection } from '../privacy/PrivacySection'
+import { Version } from '../../app/Version'
 import { RemindersSection } from '../reminders/RemindersSection'
 import { SyncSection } from '../sync/SyncSection'
 
@@ -12,6 +13,7 @@ export function SettingsPage() {
       <h1 className="page-title">Settings</h1>
       <Button onClick={() => useUi.getState().openDialog('display')}>Text and appearance</Button>
       <PrivacySection />
+      <Version />
       <RemindersSection />
       <SyncSection />
       <ArchiveSection />

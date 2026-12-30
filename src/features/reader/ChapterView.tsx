@@ -186,13 +186,13 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
         id={primary && !secondary ? verseElementId(book, chapter, number) : undefined}
         onClick={onVerseClick(number)}
         className={cx(
-          'scroll-mt-28 rounded',
+          'scroll-mt-28 rounded box-decoration-clone',
           Boolean(verse.q) && 'block whitespace-pre-line',
           Boolean(verse.q) && (verse.q! > 1 ? 'pl-10' : 'pl-5'),
           speaker.className,
           shape.className,
           wholeVerse && HIGHLIGHT_CLASS[wholeVerse.color],
-          isSelected(number) && 'underline decoration-accent decoration-2 underline-offset-8',
+          isSelected(number) && (wholeVerse ? 'ring-2 ring-accent' : 'bg-accent/15'),
           speaking === number && 'bg-accent/20',
           pointing && !phrase && 'bg-hl-yellow underline decoration-accent decoration-2',
           target && isInRef(target, number) && !selected && 'bg-accent/10',

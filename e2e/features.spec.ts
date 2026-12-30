@@ -83,6 +83,15 @@ test('previews cross-references and original words', async ({ page }) => {
   await expect(page.getByRole('dialog').getByRole('link').first()).toBeVisible()
 })
 
+test('opens the person behind a name in a selected verse', async ({ page }) => {
+  await open(page, 'read/GEN/5')
+  await verse(page, 3).click()
+  await expect(verse(page, 3)).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#v-GEN-5-3').getByRole('button', { name: 'Seth', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Person' })
+  await expect(panel.getByRole('heading', { name: 'Seth', exact: true })).toBeVisible()
+})
+
 test('copies a passage with a citation', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await verse(page, 16).click()

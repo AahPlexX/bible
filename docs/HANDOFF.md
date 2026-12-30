@@ -21,8 +21,11 @@
 
 ## Releasing
 
-For a change readers will notice, bump `version` in `package.json` and add its bullets
-to `src/app/releases.ts`. Returning visitors see them once in a pop-up.
+For a change readers will notice, bump `version` in `package.json` and replace the
+notes in `src/app/releases.ts`. An open app keeps its version and offers **Update**
+beside the version number (the build publishes the notes as `releases.json`). The
+browser also applies a waiting version once every tab of the site has been closed; the
+notes then appear once in a pop-up.
 
 ## Verify
 

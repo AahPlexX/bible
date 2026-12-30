@@ -127,7 +127,9 @@ export function VerseText(props: Props) {
         const find = <T extends MarkData['type']>(type: T) =>
           segment.marks.find((mark): mark is Extract<MarkData, { type: T }> => mark.type === type)
         const highlight = segment.marks.findLast((mark) => mark.type === 'highlight')
-        const word = find('word')
+        // A name, place, measure or term keeps its own button in a selected verse.
+        const explained = find('person') ?? find('place') ?? find('measure') ?? find('term')
+        const word = explained ? undefined : find('word')
         const openWord = word ? () => onWord(segment.text) : undefined
 
         return (

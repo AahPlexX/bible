@@ -54,3 +54,9 @@ test('tells a returning visitor what is new, once', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Bible' })).toBeVisible()
   await expect(notice).toHaveCount(0)
 })
+
+test('shows the version in use and offers no update when there is none', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update' })).toHaveCount(0)
+})

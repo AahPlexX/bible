@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import { LATEST } from './src/app/releases'
 
 // The GitHub Pages project path.
 const base = '/bible/'
@@ -12,8 +13,20 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      // Read by an older build to describe the update waiting for it; never precached.
+      name: 'release-notes',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'releases.json',
+          source: JSON.stringify(LATEST),
+        })
+      },
+    },
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the reader chooses it (see src/app/update.ts).
+      registerType: 'prompt',
       manifest: {
         name: 'Bible',
         short_name: 'Bible',

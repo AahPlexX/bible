@@ -3,52 +3,38 @@ import { useEffect, useState } from 'react'
 import { useLibrary } from '../state/library'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
-import { RELEASES, releasesSince } from './releases'
-
-const KEY = 'bible-version'
+import { LATEST } from './releases'
+import { rememberVersion, SEEN_VERSION } from './update'
 
 const read = () => {
   try {
-    return localStorage.getItem(KEY)
+    return localStorage.getItem(SEEN_VERSION)
   } catch {
     return null
   }
 }
 
-const remember = () => {
-  try {
-    localStorage.setItem(KEY, RELEASES[0].version)
-  } catch {
-    // Without storage the notice returns next visit, which is harmless.
-  }
-}
-
 export function WhatsNew() {
-  const [unseen, setUnseen] = useState(() => {
+  const [show, setShow] = useState(() => {
     const seen = read()
     // Someone with nothing saved is new here, so nothing has changed for them.
     const isNew = seen === null && Object.keys(useLibrary.getState().records).length === 0
-    return isNew ? [] : releasesSince(seen)
+    return !isNew && seen !== LATEST.version
   })
 
   useEffect(() => {
-    if (!unseen.length) remember()
-  }, [unseen])
+    if (!show) rememberVersion(LATEST.version)
+  }, [show])
 
-  if (!unseen.length) return null
-  const close = () => setUnseen([])
+  if (!show) return null
+  const close = () => setShow(false)
   return (
-    <Sheet title={`What’s new in version ${unseen[0].version}`} onClose={close}>
-      {unseen.map((release, index) => (
-        <section key={release.version} className="mb-4">
-          {index > 0 && <h3 className="mb-2 font-semibold">Version {release.version}</h3>}
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed">
-            {release.changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+    <Sheet title={`What’s new in version ${LATEST.version}`} onClose={close}>
+      <ul className="mb-4 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+        {LATEST.changes.map((change) => (
+          <li key={change}>{change}</li>
+        ))}
+      </ul>
       <Button variant="solid" className="w-full" onClick={close}>
         Got it
       </Button>

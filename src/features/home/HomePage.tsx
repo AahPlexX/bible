@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { SECTION_GROUPS } from '../../app/sections'
+import { Version } from '../../app/Version'
 import { decodeRef, formatRef, parseReference, readerPath } from '../../bible/reference'
 import { seasonOn, todaysPassage } from '../../content/seasons'
 import { useLibrary, useRecords } from '../../state/library'
@@ -18,7 +19,10 @@ export function HomePage() {
   const [filter, setFilter] = useState<BookFilter>('all')
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="page-title">Bible</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="page-title">Bible</h1>
+        <Version />
+      </div>
       <ResumeBanner />
       <MilestoneBanner />
       <div className="grid items-start gap-8 lg:grid-cols-[20rem_1fr]">
