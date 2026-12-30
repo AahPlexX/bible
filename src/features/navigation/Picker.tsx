@@ -9,6 +9,7 @@ import { useUi } from '../../state/ui'
 import { Button } from '../../ui/Button'
 import { Status } from '../../ui/controls'
 import { Sheet } from '../../ui/Sheet'
+import { useTabs } from '../tabs/store'
 import { BookList, type BookFilter } from './BookList'
 
 /** Division → book → chapter → optional verse. */
@@ -25,6 +26,8 @@ export function Picker() {
 
   const go = (ref: Ref) => {
     close()
+    // The open tab takes the new name now; the reader only records it after its deferred render.
+    useTabs.getState().track(ref)
     navigate(readerPath(ref))
   }
 

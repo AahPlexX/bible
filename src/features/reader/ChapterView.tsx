@@ -13,8 +13,8 @@ import { Status } from '../../ui/controls'
 import { cx } from '../../ui/cx'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { usePlayer } from '../audio/player'
-import { CheckIn } from '../checkin/CheckIn'
 import { quotedSpan } from '../echoes/quoted'
+import { LazyPart } from '../../app/Lazy'
 import { useLive } from '../live/session'
 import { MemoryCue } from '../memories/MemoryCue'
 import { Reflection } from '../reflect/Reflection'
@@ -23,6 +23,8 @@ import { StructureNotice, useStructureDecor } from '../structure/useStructure'
 import { useChapterData } from './useChapterData'
 import { verseElementId } from './verseId'
 import { HIGHLIGHT_CLASS, VerseText } from './VerseText'
+
+const loadCheckIn = () => import('../checkin/CheckIn').then((m) => ({ default: m.CheckIn }))
 
 const MARGIN_BUTTON =
   'print:hidden inline-flex size-6 items-center justify-center rounded align-middle text-muted hover:text-accent'
@@ -321,7 +323,7 @@ export function ChapterView({ book, chapter, target, onReady, secondary }: Props
       {chapters && !secondary && (
         <>
           {settings.prompts && <Reflection book={book} chapter={chapter} />}
-          <CheckIn book={book} chapter={chapter} />
+          <LazyPart load={loadCheckIn} book={book} chapter={chapter} />
         </>
       )}
     </section>

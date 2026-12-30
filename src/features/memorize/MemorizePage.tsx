@@ -48,6 +48,7 @@ export function MemorizePage() {
                 </div>
                 <Button
                   variant={card.due <= now ? 'solid' : 'soft'}
+                  aria-label={`Practise ${formatRef(decodeRef(card.ref)!)}`}
                   onClick={() => setOpenId(card.id)}
                 >
                   Practise
@@ -184,13 +185,16 @@ function HiddenWords({ card, text }: { card: RecordOf<'memory'>; text: string })
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={card.stage === 0} onClick={() => setStage(card.stage - 1)}>
+        <Button
+          aria-disabled={card.stage === 0}
+          onClick={() => card.stage > 0 && setStage(card.stage - 1)}
+        >
           Easier
         </Button>
         <Button
           variant="solid"
-          disabled={card.stage === STAGES.length - 1}
-          onClick={() => setStage(card.stage + 1)}
+          aria-disabled={card.stage === STAGES.length - 1}
+          onClick={() => card.stage < STAGES.length - 1 && setStage(card.stage + 1)}
         >
           Hide more
         </Button>

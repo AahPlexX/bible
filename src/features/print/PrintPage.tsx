@@ -31,7 +31,7 @@ export function PrintPage() {
   const [params] = useSearchParams()
   const initial = decodeRef(params.get('ref') ?? '') ?? { book: 'JHN', chapter: 1 }
   const { translation } = useSettings()
-  const { data, error } = useResource(`${translation}:${initial.book}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${initial.book}`, () =>
     loadBook(translation, initial.book),
   )
   const notes = useRecords('note')
@@ -137,7 +137,7 @@ export function PrintPage() {
         </p>
       </div>
       {!data ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : (
         <PagedPreview blocks={blocks} paper={paper} wideMargin={options.margin} />
       )}

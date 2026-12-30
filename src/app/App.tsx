@@ -208,13 +208,13 @@ export function App() {
     if (!hydrated) return
     // Asks the browser to keep saved notes and highlights when space runs low.
     void navigator.storage?.persist?.()
-    void import('../features/sync/pairing')
-      .then(({ resumePairing }) => resumePairing())
-      .catch(console.error)
+    const pairing = import('../features/sync/pairing').then(({ resumePairing }) => resumePairing())
+    pairing.catch(console.error)
     const stopFollowingTabs = watchOtherTabs()
     const stopSharing = watchShared()
     const stopReminding = watchReminders()
     return () => {
+      void pairing.then((stop) => stop?.()).catch(() => {})
       stopFollowingTabs()
       stopSharing()
       stopReminding()

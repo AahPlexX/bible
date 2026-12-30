@@ -3,6 +3,7 @@
 Audit of /home/user/bible in-scope features (read-only; no lint, typecheck, tests or builds run). No HIGH issues verified. 19 findings, ordered by severity.
 
 MED
+
 1. Typed reflection discarded by "Another angle" — src/features/reflect/Reflection.tsx:65-69
    Scenario: user types a long reflection and clicks "Another angle". setDraft(null) (l.68) reverts the textarea to the saved note or empty, with no warning. "Don't show prompts" (l.76-78) unmounts the same draft.
    Fix: disabled={draft !== null} on "Another angle", or save() first when draft.trim() is non-empty.
@@ -35,50 +36,50 @@ MED
    Scenario: citedBy emits chapter numbers with no range check. decodeRef returns undefined for an out-of-range chapter (src/bible/reference.ts:22). encodeRef(undefined) at EchoView l.41 throws during render. src has no error boundary (grep), so the root unmounts. Source data is not in the tree.
    Fix: filter with decodeRef in citedBy; in EchoView skip undecodable entries.
 
-LOW
-9. Quote highlight runs past the closing mark when an apostrophe follows — src/features/echoes/quoted.ts:8-9 (used at src/features/reader/ChapterView.tsx:211)
-   Scenario: “‘Go and tell John what you see.’ The disciples didn’t understand.” lastIndexOf('’') finds the apostrophe in "didn’t", so the span includes trailing text. Needs nested quotes, the quotes setting on, and typographic apostrophes in the text (which normalise() assumes).
-   Fix: last match of /’(?!\p{L})/gu instead of lastIndexOf.
+LOW 9. Quote highlight runs past the closing mark when an apostrophe follows — src/features/echoes/quoted.ts:8-9 (used at src/features/reader/ChapterView.tsx:211)
+Scenario: “‘Go and tell John what you see.’ The disciples didn’t understand.” lastIndexOf('’') finds the apostrophe in "didn’t", so the span includes trailing text. Needs nested quotes, the quotes setting on, and typographic apostrophes in the text (which normalise() assumes).
+Fix: last match of /’(?!\p{L})/gu instead of lastIndexOf.
 
 10. Copy error: "about 1 day’ pay" — src/features/measures/measures.ts:201
-   Scenario: a denarius (1 day) renders "about 1 day’ pay for a labourer".
-   Fix: use ’s when days === 1.
+    Scenario: a denarius (1 day) renders "about 1 day’ pay for a labourer".
+    Fix: use ’s when days === 1.
 
 11. Speaker focus dims chapters where that speaker never speaks, with no clear control — src/features/speakers/useSpeakers.tsx:42,58-66; src/features/reader/ReaderPage.tsx:100
-   Scenario: choose "Jesus" in Matthew 5, then scroll (continuous mode) into a chapter with no speaker entries. Every verse gets text-muted (l.42), SpeakerFilter returns null (l.66), and the speaker resets only on route mount (ReaderPage l.100). The chapter stays dimmed with nothing to clear it.
-   Fix: add a hasSpeakers condition (any map key starting with the chapter) to the text-muted clause.
+    Scenario: choose "Jesus" in Matthew 5, then scroll (continuous mode) into a chapter with no speaker entries. Every verse gets text-muted (l.42), SpeakerFilter returns null (l.66), and the speaker resets only on route mount (ReaderPage l.100). The chapter stays dimmed with nothing to clear it.
+    Fix: add a hasSpeakers condition (any map key starting with the chapter) to the text-muted clause.
 
 12. <p> nested in <p> while excerpts load or fail — src/features/topics/TopicsPage.tsx:63-65; src/features/study/Excerpt.tsx:13
-   Scenario: Excerpt returns <p role=status|alert> (controls.tsx:155,163) inside TopicsPage's <p>. Invalid HTML; React warns in dev.
-   Fix: use a <div> wrapper at TopicsPage l.63.
+
+Scenario: Excerpt returns <p role=status|alert> (controls.tsx:155,163) inside TopicsPage's <p>. Invalid HTML; React warns in dev.
+Fix: use a <div> wrapper at TopicsPage l.63.
 
 13. Unknown Strong's number or person id shows "Loading…" forever — src/bible/data.ts:52-53,62-63; src/features/people/PersonPanel.tsx:16-20; src/features/words/WordsPage.tsx:18,46
-   Scenario: loadLexicon and loadPersonDetail resolve undefined for a missing key; useResource stores it with no error. PersonPanel with an unknown id also has no error, so it shows "Loading…".
-   Fix: throw "Not found" in both loaders; in PersonPanel return Status with an Error when people.data is loaded and person is missing.
+    Scenario: loadLexicon and loadPersonDetail resolve undefined for a missing key; useResource stores it with no error. PersonPanel with an unknown id also has no error, so it shows "Loading…".
+    Fix: throw "Not found" in both loaders; in PersonPanel return Status with an Error when people.data is loaded and person is missing.
 
 14. Selected chapter invisible to assistive tech; density by colour only — src/features/words/WordsPage.tsx:101-111 (colour at l.104-105)
-   Scenario: the picked chapter shows only as ring-2 (l.106), with no aria-pressed or aria-current (4.1.2). Density shading is colour-only (1.4.1). The book list at l.155 already uses aria-pressed.
-   Fix: aria-pressed={chapter === index + 1} on the chapter Button.
+    Scenario: the picked chapter shows only as ring-2 (l.106), with no aria-pressed or aria-current (4.1.2). Density shading is colour-only (1.4.1). The book list at l.155 already uses aria-pressed.
+    Fix: aria-pressed={chapter === index + 1} on the chapter Button.
 
 15. Map pan is drag-only (WCAG 2.5.7) — src/features/maps/MapView.tsx:65-71,94,209-214; src/features/maps/MapPage.tsx:134-140
-   Scenario: d3-zoom drag is the only pan. Zoom buttons scale about the centre; the place list recentres only on listed places. A user who cannot drag cannot reach an unlisted area.
-   Fix: add pan IconButtons calling behaviour.current.translateBy.
+    Scenario: d3-zoom drag is the only pan. Zoom buttons scale about the centre; the place list recentres only on listed places. A user who cannot drag cannot reach an unlisted area.
+    Fix: add pan IconButtons calling behaviour.current.translateBy.
 
 16. Chapter-level reflections saved as verse 1 — src/features/reflect/Reflection.tsx:36-38; src/features/annotate/Highlights.tsx:22-23
-   Scenario: from: 1, to: 1 makes recordRef return verse 1, so Memories and Notebook label a whole-chapter note "Genesis 1:1" and excerpt only verse 1.
-   Fix: save from: 0, to: 0. formatRef (reference.ts:34) and loadPassage (passage.ts:16) already treat verse 0 as chapter-level.
+    Scenario: from: 1, to: 1 makes recordRef return verse 1, so Memories and Notebook label a whole-chapter note "Genesis 1:1" and excerpt only verse 1.
+    Fix: save from: 0, to: 0. formatRef (reference.ts:34) and loadPassage (passage.ts:16) already treat verse 0 as chapter-level.
 
 17. Second refrain starting in the same verse never gets its note — src/features/structure/useStructure.tsx:43,61
-   Scenario: refrains.find returns only the first refrain containing the verse, and the note shows only when refrain.verses[0] === verse. A second refrain starting there is never labelled.
-   Fix: build the notes from refrains.filter(r => r.verses[0] === verse).
+    Scenario: refrains.find returns only the first refrain containing the verse, and the note shows only when refrain.verses[0] === verse. A second refrain starting there is never labelled.
+    Fix: build the notes from refrains.filter(r => r.verses[0] === verse).
 
 18. Derived data recomputed on every render or zoom tick (not profiled) — src/features/words/WordsPage.tsx:62; src/features/structure/useStructure.tsx:37,90; src/features/maps/MapView.tsx:68,119-121
-   Scenario: distribute(refs) decodes every ref on each click. findRefrains runs in both useStructureDecor and StructureNotice on each render. With Modern borders on, each zoom event re-renders and recomputes path.centroid for every country. Caches at src/bible/data.ts:22 and src/features/search/search.worker.ts:32 never evict.
-   Fix: useMemo on refs and verses; compute centroids in the existing shapes memo (MapView l.56-63).
+    Scenario: distribute(refs) decodes every ref on each click. findRefrains runs in both useStructureDecor and StructureNotice on each render. With Modern borders on, each zoom event re-renders and recomputes path.centroid for every country. Caches at src/bible/data.ts:22 and src/features/search/search.worker.ts:32 never evict.
+    Fix: useMemo on refs and verses; compute centroids in the existing shapes memo (MapView l.56-63).
 
 19. Places from verse ranges missed by exact matching (data-dependent) — src/features/checkin/questions.ts:103; scripts/data/shared.ts:34 (feeds build-data.ts:263)
-   Scenario: fromOsis keeps same-chapter ranges such as GEN.12.1-3, so place.refs.includes never matches verse 2 and the "Which place is mentioned" question omits it.
-   Fix: match via decodeRef and isInRef.
+    Scenario: fromOsis keeps same-chapter ranges such as GEN.12.1-3, so place.refs.includes never matches verse 2 and the "Which place is mentioned" question omits it.
+    Fix: match via decodeRef and isInRef.
 
 Checked, not flagged: stale-response races (useResource data.ts:94-101, useSearch.ts:27-31 both guard); timer and worker cleanup (StillnessPause.tsx:25, visits.ts:21, useSearch.ts:23); single-chapter books (formatRef, adjacentChapter), omitted verses (build-data.ts:126 fills empty verses), psalm titles (attached to verse 1, no verse 0); all content refs decode with valid chapters (topics, journeys, structures, timeline, overviews cover 66 books); echo direction is NT to OT only (scripts/data/echoes.ts:46-65), so Earlier/Later is correct; check-in name lookups are safe (scripts/data/people.ts builds ids from one index); MapView zoom listeners die with the svg, so no leak.
 

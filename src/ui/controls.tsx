@@ -165,9 +165,9 @@ export function Status({ error, retry }: { error?: Error; retry?: () => void }) 
     return (
       <p role="alert" className="card text-sm">
         This content is not available right now.{' '}
-        {navigator.onLine
-          ? error.message
-          : 'You are offline and it has not been saved on this device.'}
+        {!navigator.onLine && error instanceof TypeError
+          ? 'You are offline and it has not been saved on this device.'
+          : error.message}
         {retry && (
           <button type="button" className="ml-2 min-h-11 font-semibold underline" onClick={retry}>
             Try again

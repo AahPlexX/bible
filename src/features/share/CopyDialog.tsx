@@ -25,7 +25,7 @@ export function CopyDialog() {
         end: selection.to > selection.from ? selection.to : undefined,
       }
     : undefined
-  const { data, error } = useResource(ref ? `${translation}:${formatRef(ref)}` : null, () =>
+  const { data, error, retry } = useResource(ref ? `${translation}:${formatRef(ref)}` : null, () =>
     loadPassage(translation, ref!),
   )
   if (!ref) return null
@@ -50,7 +50,7 @@ export function CopyDialog() {
       <Toggle label="Section titles" checked={options.headings} onChange={toggle('headings')} />
       <Toggle label="Citation" checked={options.citation} onChange={toggle('citation')} />
       {text === undefined ? (
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       ) : (
         <pre className="my-3 max-h-48 overflow-auto rounded-lg bg-sunken p-3 font-sans text-sm whitespace-pre-wrap select-all">
           {text}

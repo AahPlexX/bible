@@ -71,11 +71,16 @@ export function Profiles() {
                 >
                   Update to current
                 </Button>
-                <Button variant="ghost" onClick={() => rename(profile.id)}>
+                <Button
+                  variant="ghost"
+                  aria-label={`Rename ${profile.name}`}
+                  onClick={() => rename(profile.id)}
+                >
                   Rename
                 </Button>
                 <Button
                   variant="ghost"
+                  aria-label={`Delete ${profile.name}`}
                   onClick={() => removeWithUndo('Profile deleted', profile.id)}
                 >
                   Delete

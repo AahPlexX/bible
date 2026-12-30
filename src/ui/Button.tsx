@@ -11,7 +11,7 @@ const VARIANTS: Record<Variant, string> = {
 }
 
 const BASE =
-  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-40'
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-40 aria-disabled:opacity-40'
 
 export function Button({
   variant = 'soft',

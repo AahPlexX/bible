@@ -3,7 +3,7 @@ import { del, get, set } from 'idb-keyval'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { AUTHORED_KINDS, HISTORY_LIMIT } from './constants'
-import { mergeRecords } from './merge'
+import { changedSince, mergeRecords } from './merge'
 import { isShareable, type Kind, type LibraryRecord, type RecordOf, type Records } from './records'
 import { useUi } from './ui'
 
@@ -91,7 +91,12 @@ export const useLibrary = create<Library>()(
               .map((id) => ({ ...records[id], ...wordless(records[id]), deleted: true }) as Draft),
           )
         },
-        merge: (incoming) => setState({ records: mergeRecords(getState().records, incoming) }),
+        merge: (incoming) => {
+          const { records } = getState()
+          const next = mergeRecords(records, incoming)
+          // Nothing new means nothing to write, and nothing to echo to other tabs or peers.
+          if (changedSince(next, records).length) setState({ records: next })
+        },
       }
     },
     {

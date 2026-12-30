@@ -45,6 +45,7 @@ export async function importFile(file: File, channel: Channel): Promise<number> 
     return 0
   const before = useLibrary.getState().records
   useLibrary.getState().merge(records)
-  notify(`Merged ${records.length} items`, () => useLibrary.setState({ records: before }))
+  const noun = records.length === 1 ? 'item' : 'items'
+  notify(`Merged ${records.length} ${noun}`, () => useLibrary.setState({ records: before }))
   return records.length
 }

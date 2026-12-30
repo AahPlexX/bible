@@ -31,7 +31,8 @@ export function calendarFile(cadence: Cadence, link: string, now = new Date()): 
     const [year, month, day] = cadence.pausedUntil.split('-').map(Number)
     start.setFullYear(year, month - 1, day + 1)
   }
-  while (!cadence.days.includes(start.getDay())) start.setDate(start.getDate() + 1)
+  while (cadence.days.length && !cadence.days.includes(start.getDay()))
+    start.setDate(start.getDate() + 1)
 
   return [
     'BEGIN:VCALENDAR',

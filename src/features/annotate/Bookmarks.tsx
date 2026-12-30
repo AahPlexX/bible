@@ -84,10 +84,11 @@ function Section({
         <h2 className="flex-1 text-lg font-semibold">{title}</h2>
         {collection && (
           <>
-            <Button variant="ghost" onClick={rename}>
+            <Button variant="ghost" aria-label={`Rename ${title}`} onClick={rename}>
               Rename
             </Button>
             <Button
+              aria-label={`Delete ${title}`}
               variant="ghost"
               onClick={() =>
                 window.confirm(`Delete “${title}”? Its bookmarks move to quick bookmarks.`) &&

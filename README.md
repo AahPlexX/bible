@@ -75,5 +75,7 @@ e2e/          browser tests
 - Introductions, topics, glossary, notes on structure and children's summaries
   were written for this project and have not had scholarly review.
 
+[docs/HANDOFF.md](docs/HANDOFF.md) has the current state and next step.
+
 See [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) for dependencies, data sources and
 licences.

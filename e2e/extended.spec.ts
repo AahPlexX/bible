@@ -415,12 +415,14 @@ test('53 and 58 · restores an old note, resurfaces it and exports', async ({ pa
     ],
   }
   await open(page, 'settings')
+  // Restoring asks first; the visitor says yes.
+  page.once('dialog', (dialog) => dialog.accept())
   await page.getByLabel('Restore a backup').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(backup)),
   })
-  await expect(page.getByText('Merged 1 items')).toBeVisible()
+  await expect(page.getByText('Merged 1 item')).toBeVisible()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Readable copy' }).click()
   expect(await readFile((await (await download).path())!, 'utf8')).toContain('What I saw last year')
@@ -487,6 +489,8 @@ test('57 and 59 · asks a group, keeps an answer and controls sharing', async ({
   await open(page, 'library?tab=notes')
   await expect(page.getByText(/It reaches everyone/)).toBeVisible()
   await page.getByRole('button', { name: 'Edit' }).click()
+  // Sharing with a group asks first; the visitor says yes.
+  page.once('dialog', (dialog) => dialog.accept())
   await panel(page).getByLabel('Who can see this').selectOption({ label: 'Group: Tuesday table' })
   await panel(page).getByRole('button', { name: 'Close' }).click()
 

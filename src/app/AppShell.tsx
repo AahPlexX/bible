@@ -1,16 +1,14 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Minimize2 } from 'lucide-react'
 import { Outlet, useLocation } from 'react-router'
 import { PlayerBar } from '../features/audio/PlayerBar'
 import { useUi } from '../state/ui'
 import { Button } from '../ui/Button'
 import { cx } from '../ui/cx'
+import { LazySecondPane, RouteProgress } from './Lazy'
 import { Navigation } from './Navigation'
 import { Overlays } from './Overlays'
-
-const SecondPane = lazy(() =>
-  import('../features/split/SecondPane').then((m) => ({ default: m.SecondPane })),
-)
+import { pageTitle } from './pageTitle'
 
 /** Height of the second pane on narrow screens, and its width on wide ones. */
 const SPLIT = {
@@ -32,6 +30,19 @@ export function AppShell() {
   // On wide screens the text makes room for the side panel instead of hiding under it.
   const beside =
     (panel !== null && panel.type !== 'echo') || dialog === 'display' || dialog === 'sound'
+
+  // Name the page for tabs, history and screen readers. Arriving on a different page also
+  // moves focus to it; stepping between chapters does not, so Next can be pressed again.
+  const section = pathname.split('/')[1] ?? ''
+  const previousSection = useRef(section)
+  useEffect(() => {
+    document.title = pageTitle(pathname)
+    if (previousSection.current === section) return
+    previousSection.current = section
+    const active = document.activeElement
+    if (!active || !document.getElementById('main')?.contains(active))
+      document.getElementById('main')?.focus({ preventScroll: true })
+  }, [pathname, section])
 
   // Leaving a page closes whatever was floating over it.
   useEffect(() => {
@@ -72,6 +83,7 @@ export function AppShell() {
       >
         Skip to content
       </a>
+      <RouteProgress />
       {!focus && <Navigation />}
       <main
         id="main"
@@ -88,7 +100,7 @@ export function AppShell() {
       >
         <PlayerBar />
       </div>
-      <Suspense fallback={null}>{pane && <SecondPane passage={pane} />}</Suspense>
+      {pane && <LazySecondPane passage={pane} />}
       {focus && <FocusExit />}
       <Overlays />
       <Toast />
@@ -102,9 +114,11 @@ function FocusExit() {
 
   useEffect(() => {
     let timer = 0
-    // An inert header drops the focus inside it, so it stays up while focus is there.
+    // Going inert would drop keyboard focus inside the header, so only keyboard focus keeps it up.
     const hide = () => {
-      if (!document.activeElement?.closest('header')) useUi.getState().setRecalled(false)
+      const active = document.activeElement
+      if (!(active?.closest('header') && active.matches(':focus-visible')))
+        useUi.getState().setRecalled(false)
     }
     const show = () => {
       useUi.getState().setRecalled(true)

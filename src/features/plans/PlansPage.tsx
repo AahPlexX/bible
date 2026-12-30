@@ -146,7 +146,11 @@ function ActivePlan({ record, plan }: { record: RecordOf<'plan'>; plan: Plan }) 
         {completed.size} of {plan.days.length} done ({percent}%)
       </p>
       <div className="my-3 flex items-center justify-between gap-2">
-        <Button variant="ghost" disabled={day === 0} onClick={() => setViewing(day - 1)}>
+        <Button
+          variant="ghost"
+          aria-disabled={day === 0}
+          onClick={() => day > 0 && setViewing(day - 1)}
+        >
           Previous
         </Button>
         <p className="text-center text-sm font-semibold">
@@ -160,8 +164,8 @@ function ActivePlan({ record, plan }: { record: RecordOf<'plan'>; plan: Plan }) 
         </p>
         <Button
           variant="ghost"
-          disabled={day === plan.days.length - 1}
-          onClick={() => setViewing(day + 1)}
+          aria-disabled={day === plan.days.length - 1}
+          onClick={() => day < plan.days.length - 1 && setViewing(day + 1)}
         >
           Next
         </Button>

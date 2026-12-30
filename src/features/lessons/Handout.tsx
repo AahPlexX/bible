@@ -24,7 +24,7 @@ export function Handout({ lesson }: { lesson: RecordOf<'lesson'> }) {
       }),
     ),
   )
-  if (!passages.data) return <Status error={passages.error} />
+  if (!passages.data) return <Status error={passages.error} retry={passages.retry} />
 
   const share = async () => {
     const asText = [

@@ -54,13 +54,13 @@ const diagramId = (ref: Ref, translation: string) => `diagram:${encodeRef(ref)}:
 
 function Loader({ passage, translation }: { passage: Ref; translation: TranslationId }) {
   const saved = useLibrary((state) => state.records[diagramId(passage, translation)])
-  const { data, error } = useResource(`${translation}:${encodeRef(passage)}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${encodeRef(passage)}`, () =>
     loadPassage(translation, passage),
   )
   if (!data)
     return (
       <div className="page">
-        <Status error={error} />
+        <Status error={error} retry={retry} />
       </div>
     )
   const fresh = initialLines(data.map((verse) => verse.t).join('\n'))
@@ -190,7 +190,7 @@ function Workspace({
             <Button disabled={!line?.text.includes(' ')} onClick={() => setSplitting(true)}>
               Split
             </Button>
-            <Button disabled={selected === 0} onClick={join}>
+            <Button aria-disabled={selected === 0} onClick={() => selected > 0 && join()}>
               Join up
             </Button>
             <label>

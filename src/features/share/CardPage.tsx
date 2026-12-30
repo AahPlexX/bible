@@ -17,7 +17,7 @@ export function CardPage() {
   const [params] = useSearchParams()
   const ref = decodeRef(params.get('ref') ?? '') ?? { book: 'JHN', chapter: 3, verse: 16 }
   const { translation } = useSettings()
-  const { data, error } = useResource(`${translation}:${encodeRef(ref)}`, () =>
+  const { data, error, retry } = useResource(`${translation}:${encodeRef(ref)}`, () =>
     loadPassage(translation, ref),
   )
   const [style, setStyle] = useState<CardStyle>({
@@ -69,7 +69,7 @@ export function CardPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
       <h1 className="page-title">Quote card</h1>
-      {!text && <Status error={error} />}
+      {!text && <Status error={error} retry={retry} />}
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div>
           <canvas

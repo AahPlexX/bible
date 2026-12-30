@@ -92,7 +92,7 @@ export function PresentPage() {
               : 'Add a passage or heading to show here.'}
           </Empty>
         ) : (
-          <Status error={slides.error} />
+          <Status error={slides.error} retry={slides.retry} />
         )
       ) : (
         // Tapping anywhere advances; the toolbar offers the same for keyboards.

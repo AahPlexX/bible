@@ -45,6 +45,7 @@ export function resumePairing() {
   }
   if (navigator.onLine) join()
   window.addEventListener('online', join)
+  return () => window.removeEventListener('online', join)
 }
 
 export const pairingRoom = () => (pairingCode() ? roomFor(pairingCode()) : '')

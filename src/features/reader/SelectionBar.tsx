@@ -52,15 +52,25 @@ export function SelectionBar() {
   )
 
   /** Clears the selected verses from overlapping highlights, keeping the parts outside them. */
-  const clear = () => {
+  const clear = (targets = overlapping) => {
     const { save, remove } = useLibrary.getState()
-    const { keep, drop } = clearSpan(overlapping, from, to)
+    const { keep, drop } = clearSpan(targets, from, to)
     for (const draft of keep) save(draft)
     remove(...drop)
   }
 
   const highlight = (color: HighlightColor, label: string) => {
-    clear()
+    // Marking words leaves a whole-verse highlight behind them in place.
+    clear(
+      phrase
+        ? overlapping.filter(
+            ({ phrase: other }) =>
+              other?.translation === phrase.translation &&
+              other.start < phrase.end &&
+              other.end > phrase.start,
+          )
+        : overlapping,
+    )
     useLibrary.getState().save({ kind: 'highlight', book, chapter, from, to, color, label, phrase })
     window.getSelection()?.removeAllRanges()
     select(null)
@@ -103,7 +113,7 @@ export function SelectionBar() {
           >
             <HighlightMenu onPick={highlight} />
             {overlapping.length > 0 && (
-              <Button className="mt-2 w-full" onClick={done(clear)}>
+              <Button className="mt-2 w-full" onClick={done(() => clear())}>
                 Remove highlight
               </Button>
             )}
